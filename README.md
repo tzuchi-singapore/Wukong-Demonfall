@@ -3,3 +3,4 @@ A 3D boss-fighting game in three.js. Open `index.html` from any web server (GitH
 - `js/rig.js` skeletons and poses · `js/anim.js` movement · `js/world.js` ground, grass, sky · `js/core.js` picture, particles, sound · `js/fight.js` Wukong · `js/bosses.js` the demons · `js/main.js` camera, controls, menus
 - `models/` Tripo models. To replace one, export it rigged as GLB and keep the same file name.
 The dimming, light-shaft and ink-frame ideas were studied from Small Magic v2.2.1 (MIT, © 2026 Patch); the code here is its own.
+- `music/` the battle song 齐天大圣归来 (`.mp4` plays in the game, `.mp3` is the download)

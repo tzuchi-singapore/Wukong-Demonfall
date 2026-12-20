@@ -6,8 +6,8 @@ const R = new THREE.WebGLRenderer({canvas, antialias:false, powerPreference:'hig
 R.outputEncoding = THREE.LinearEncoding; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.autoClear = true;
 R.localClippingEnabled = true;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .15, 420);
-const OPT = { q:1, flash:true, music:true, lock:true, diff:1 };
-try { Object.assign(OPT, JSON.parse(localStorage.getItem('wkdf_opt') || '{}')); } catch(e){}
+const OPT = { q:1, flash:true, mus:.8, sfx:.8, track:0, lock:true, diff:1 };
+try { Object.assign(OPT, JSON.parse(localStorage.getItem('wkdf_opt') || '{}')); if (OPT.music === false) OPT.mus = 0; delete OPT.music; } catch(e){}
 const saveOpt = () => { try { localStorage.setItem('wkdf_opt', JSON.stringify(OPT)); } catch(e){} };
 let NOW = 0; // game clock in frames (slows with slow motion)
 
@@ -158,7 +158,7 @@ const shakeS = {v:0}; function shake(v){ shakeS.v = Math.min(2.2, Math.max(shake
 
 // ---------- sound (all made in code, plus your battle track) ----------
 const AU = {ctx:null};
-function ac(){ if (!AU.ctx){ try { const C = AU.ctx = new (window.AudioContext||window.webkitAudioContext)(); AU.out = C.createGain(); AU.out.gain.value = .5; const cp = C.createDynamicsCompressor(); AU.out.connect(cp); cp.connect(C.destination); const b = AU.nb = C.createBuffer(1,C.sampleRate*2,C.sampleRate), d = b.getChannelData(0); for (let i=0;i<d.length;i++) d[i] = Math.random()*2-1; } catch(e){ return null; } } if (AU.ctx.state === 'suspended') AU.ctx.resume(); return AU.ctx; }
+function ac(){ if (!AU.ctx){ try { const C = AU.ctx = new (window.AudioContext||window.webkitAudioContext)(); AU.out = C.createGain(); AU.out.gain.value = .78*OPT.sfx*OPT.sfx; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){} const cp = C.createDynamicsCompressor(); AU.out.connect(cp); cp.connect(C.destination); const b = AU.nb = C.createBuffer(1,C.sampleRate*2,C.sampleRate), d = b.getChannelData(0); for (let i=0;i<d.length;i++) d[i] = Math.random()*2-1; } catch(e){ return null; } } if (AU.ctx.state !== 'running') AU.ctx.resume().catch(()=>{}); return AU.ctx; }
 function tone(f0,f1,dur,type='sine',vol=.3,delay=0){ const c = AU.ctx; if (!c) return; const t = c.currentTime+delay, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),t+dur); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.008); g.gain.exponentialRampToValueAtTime(.0008,t+dur); o.connect(g); g.connect(AU.out); o.start(t); o.stop(t+dur+.02); }
 function noise(dur,f,q=1,vol=.3,type='bandpass',f1,delay=0){ const c = AU.ctx; if (!c) return; const t = c.currentTime+delay, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = AU.nb; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f,t); if (f1) b.frequency.exponentialRampToValueAtTime(f1,t+dur); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.01); g.gain.exponentialRampToValueAtTime(.0008,t+dur); s.connect(b); b.connect(g); g.connect(AU.out); s.start(t,Math.random()); s.stop(t+dur+.02); }
 const SFX = {
@@ -171,4 +171,13 @@ const SFX = {
   dodge(){ noise(.22,1500,.9,.22,'bandpass',500); }, perfect(){ [1046,1568,2093].forEach((f,i)=>tone(f,f,.7,'sine',.14,i*.05)); noise(.7,5000,.6,.08,'bandpass',800); }, jump(){ noise(.14,600,1,.14,'bandpass',1300); },
   heal(){ [523,659,784,1046].forEach((f,i)=>tone(f,f*1.01,.5,'sine',.1,i*.08)); }, hurt(){ noise(.2,500,.8,.4); tone(210,80,.22,'sawtooth',.16); }, gong(){ [98,196.6,294,413].forEach((f,i)=>tone(f,f*.985,3.2-i*.5,'sine',.3/(i+1))); noise(.4,900,.8,.15); },
   freeze(){ [1760,2217,2637,3520].forEach((f,i)=>tone(f,f*.99,1,'sine',.07,i*.04)); tone(80,60,.5,'sine',.4); }, ui(){ tone(660,990,.07,'triangle',.12); }, dead(){ tone(220,40,2,'sawtooth',.14); noise(1.8,500,.5,.3,'lowpass',50); }, burrow(){ noise(.9,220,.7,.45,'lowpass',90); } };
-const BGM = (() => { const a = new Audio('bgm.mp4'); a.loop = true; a.preload = 'none'; a.volume = .42; a.setAttribute('playsinline',''); return { play(){ if (OPT.music) a.play().catch(()=>{}); }, stop(){ a.pause(); }, rate(r){ a.playbackRate = r; } }; })();
+// music goes through the mixer too: iPhones ignore the volume of an <audio> tag, but obey a gain node
+const TRACKS = [{n:'齐天大圣归来', f:'music/qitian.mp4', g:.95}, {n:'Original theme', f:'bgm.mp4', g:.63}];
+const BGM = (() => { const a = new Audio(); a.loop = true; a.preload = 'none'; a.setAttribute('playsinline',''); let gain = null, want = false, cur = -1;
+  const T = () => TRACKS[OPT.track] || TRACKS[0];
+  const wire = () => { const C = ac(); if (gain || !C) return; try { const n = C.createMediaElementSource(a); gain = C.createGain(); n.connect(gain); gain.connect(C.destination); } catch(e){ gain = null; } };
+  const vol = () => { const v = T().g*OPT.mus*OPT.mus; if (gain){ a.volume = 1; gain.gain.setTargetAtTime(v, AU.ctx.currentTime, .03); } else a.volume = v; };
+  const sync = () => { if (cur !== OPT.track){ cur = OPT.track; a.src = T().f; } vol(); if (want && OPT.mus > 0 && !document.hidden){ wire(); vol(); a.play().catch(()=>{}); } else a.pause(); };
+  document.addEventListener('visibilitychange', sync);
+  return { a, play(){ want = true; sync(); }, stop(){ want = false; sync(); }, on:() => want && !a.paused, name:() => T().n, sync, rate(r){ a.playbackRate = r; } }; })();
+const sfxVol = () => { if (AU.out) AU.out.gain.setTargetAtTime(.78*OPT.sfx*OPT.sfx, AU.ctx.currentTime, .02); };
