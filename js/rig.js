@@ -158,10 +158,10 @@ const GLB_CFG = {
   erlang: {s:2.05, hipC:1}, daoist: {s:2.05, hipC:1},
   daoistx: {s:2.05, hipC:1},
   // `tip` is where a held weapon points while the arm hangs (used until the rigged models arrive); rigged ones work it out themselves
-  baigu:  {s:2.05, hipC:1, neck:.59, sh:[.10,.47], hR:[-.245,.345], hL:[.245,.345], hip:.27, legX:.07, spR:.15, armR:.07, tip:[-.245,.40,.5]},
-  baigux: {s:2.05, hipC:1, neck:.58, sh:[.15,.52], hR:[-.27,.28], hL:[.27,.28], hip:.32, legX:.10, spR:.16, armR:.07},
-  honghai:{s:2.05, hipC:1, neck:.52, sh:[.17,.45], hR:[-.25,.265], hL:[.25,.265], hip:.2, legX:.1, spR:.2, armR:.09, tip:[-.25,.32,.5]},
-  tieshan:{s:2.05, hipC:1, neck:.58, sh:[.12,.49], hR:[-.18,.345], hL:[.18,.345], hip:.3, legX:.075, spR:.15, armR:.06, tip:[-.18,.40,.5]},
+  baigu:  {s:2.05, head:[.74,.135,.03], fr:.041, hipC:1, fingers:[1.05,1.25,.9], palm:[.232,.332,.062], neck:.59, sh:[.10,.47], hR:[-.245,.345], hL:[.245,.345], hip:.27, legX:.07, spR:.15, armR:.07, tip:[-.245,.40,.5]},
+  baigux: {s:2.05, head:[.73,.15,.035], fr:.057, hipC:1, fingers:[.3,.5,.45], neck:.58, sh:[.15,.52], hR:[-.27,.28], hL:[.27,.28], hip:.32, legX:.10, spR:.16, armR:.07},
+  honghai:{s:2.05, head:[.735,.205,.06], fr:.05, hipC:1, palm:[.268,.242,.055], neck:.52, sh:[.17,.45], hR:[-.25,.265], hL:[.25,.265], hip:.2, legX:.1, spR:.2, armR:.09, tip:[-.25,.32,.5]},
+  tieshan:{s:2.05, head:[.73,.125,.035], fr:.041, hipC:1, palm:[.188,.336,.022], neck:.58, sh:[.12,.49], hR:[-.18,.345], hL:[.18,.345], hip:.3, legX:.075, spR:.15, armR:.06, tip:[-.18,.40,.5]},
 };
 const PROP_KEYS = ['ruyi','centiseg','bsword','bonehand','gskull','firespear','firecart','bafan','jian'], PUPPETS = ['hound','centihead'];
 const GLB = {}; // key -> {geo, map, cfg}
@@ -372,17 +372,26 @@ function mixRig(key){ const G0 = GLB[key], c = G0.cfg; let J0m = null;
     const axF = V3(-1,0,0).applyQuaternion(q.clone().invert()); // bends the forearm forward once the upper arm hangs down
     return {q, ax:axF, st, el0, foreDir:f.clone()}; };
   const AL = arm('Left'), AR = arm('Right'), WS = c.lefty ? 'Left' : 'Right';
+  // fingers: each one bends about the line across the knuckles, towards the palm (grip 0 = as modelled, 1 = closed round a handle, below 0 = spread)
+  const FING = []; if (c.fingers) for (const side of ['Left','Right']){ const H = B[side+'Hand'], m1 = B[side+'HandMiddle1'], i1 = B[side+'HandIndex1'], p1 = B[side+'HandPinky1']; if (!m1 || !i1 || !p1) continue; const h = wp(m1).sub(wp(H)).normalize(), lat = wp(i1).sub(wp(p1)).normalize(), palm = h.clone().cross(lat).multiplyScalar(side === 'Left' ? 1 : -1).normalize(), ax = h.clone().cross(palm).normalize();
+    for (const f of ['Index','Middle','Ring','Pinky']){ const bs = [1,2,3].map(k => B[side+'Hand'+f+k]).filter(Boolean); if (bs.length) FING.push({side,H,bs,ax,a:c.fingers,lag:{Index:0,Middle:.12,Ring:.24,Pinky:.36}[f]}); }
+    const th = [1,2,3].map(k => B[side+'HandThumb'+k]).filter(Boolean); if (th.length){ const td = wp(th[th.length-1]).sub(wp(th[0])).normalize(), ta = td.clone().cross(palm.clone().addScaledVector(lat,-.6)).normalize(); FING.push({side,H,bs:th,ax:ta,a:[.15,.45,.5],lag:0}); } }
   const px = () => new THREE.Object3D();
-  const J = {root, body, glb:true, mix:true, gkey:key, mat:J0m, swu:SWU, springy:true, skinMesh:sm, outline:ol, headR:.46, hc:.42, torso:px(), head:px(), armL:px(), armR:px(), legL:px(), legR:px(), foreL:px(), foreR:px(), handL2:px(), handR2:px(), shinL:px(), shinR:px(), skin:sm, mixB:B};
+  const J = {root, body, glb:true, mix:true, gkey:key, mat:J0m, swu:SWU, springy:true, skinMesh:sm, outline:ol, headR:.46, hc:.42, torso:px(), head:px(), armL:px(), armR:px(), legL:px(), legR:px(), foreL:px(), foreR:px(), handL2:px(), handR2:px(), shinL:px(), shinR:px(), skin:sm, mixB:B, gripL:0, gripR:0};
   const Q = () => new THREE.Quaternion(), I = Q(), D = new Map(), W = new Map(), e2q = (r) => Q().setFromEuler(r), aa = (ax, t) => Q().setFromAxisAngle(ax, t);
+  const AV = c.head && B.Spine2 && B.Neck && B.Head ? (() => { const k = h/1, sp = wp(B.Spine2), nk = wp(B.Neck), hd = wp(B.Head), o = {sp, neck:nk.clone().sub(sp), hd:hd.clone().sub(nk), c:V3(0,c.head[0]*k-hd.y,0), r:c.head[1]*k, pad:c.head[2]*k}; for (const s2 of ['Left','Right']){ const S = wp(B[s2+'Arm']), E = wp(B[s2+'ForeArm']), H = wp(B[s2+'Hand']); o[s2] = {s:S.clone().sub(sp), u:E.clone().sub(S), f:H.clone().sub(E)}; } return o; })() : null;
   J.sync = () => {
     // left-handed rigs (weapon in the left hand) play every pose mirrored, so the weapon arm still leads
     const LF = !!c.lefty, mr = (r) => LF ? new THREE.Euler(r.x, -r.y, -r.z, r.order) : r;
     const Dt = e2q(mr(J.torso.rotation)), Dh = Dt.clone().multiply(e2q(mr(J.head.rotation)));
     D.clear(); D.set(hips, I); if (B.Spine) D.set(B.Spine, I.clone().slerp(Dt, .4)); if (B.Spine1) D.set(B.Spine1, I.clone().slerp(Dt, .7)); if (B.Spine2) D.set(B.Spine2, Dt);
     if (B.Neck) D.set(B.Neck, Dt.clone().slerp(Dh, .4)); if (B.Head) D.set(B.Head, Dh);
+    const HD = AV && (() => { const n = AV.sp.clone().add(AV.neck.clone().applyQuaternion(Dt)).add(AV.hd.clone().applyQuaternion(Dt.clone().slerp(Dh,.4))); return n.add(AV.c.clone().applyQuaternion(Dh)); })();
     for (const [side, A, ap, fp, hp] of (LF ? [['Left', AL, J.armR, J.foreR, J.handR2], ['Right', AR, J.armL, J.foreL, J.handL2]] : [['Left', AL, J.armL, J.foreL, J.handL2], ['Right', AR, J.armR, J.foreR, J.handR2]])){
       const Da = Dt.clone().multiply(e2q(mr(ap.rotation))).multiply(A.q), Df = Da.clone().multiply(aa(A.ax, fp.rotation.x)).multiply(A.st), Dw = Da.clone().multiply(aa(A.ax, fp.rotation.x + hp.rotation.x)).multiply(A.st);
+      // a raised arm goes round the head, never through it
+      if (AV){ const L = AV[side], S = AV.sp.clone().add(L.s.clone().applyQuaternion(Dt)), R2 = AV.r+AV.pad, out = V3(side === 'Left' ? 1 : -1,.25,0).applyQuaternion(Dt), bad = (q) => { const u = L.u.clone().applyQuaternion(Da), f = L.f.clone().applyQuaternion(Df); if (q){ u.applyQuaternion(q); f.applyQuaternion(q); } const E = S.clone().add(u); let m = 1e9; for (const k of [.35,.8,1.2]) m = Math.min(m, E.clone().addScaledVector(f,k).distanceTo(HD)); return R2-m; };
+        if (bad(null) > 0){ const r = L.u.clone().applyQuaternion(Da).add(L.f.clone().applyQuaternion(Df)), ax = r.cross(out).normalize(); let lo = 0, hi = 0, q = Q(); while (hi < 1.3){ hi += .13; if (bad(q.setFromAxisAngle(ax,hi)) <= 0) break; lo = hi; } for (let i=0;i<4;i++){ const m = (lo+hi)/2; if (bad(q.setFromAxisAngle(ax,m)) > 0) lo = m; else hi = m; } q.setFromAxisAngle(ax,hi); Da.premultiply(q); Df.premultiply(q); Dw.premultiply(q); } }
       // weapon hand: turn the wrist so the BLADE leads the strike (extends the reach of the forearm, angled forward), not the pommel
       if (side === WS && J.blade0 && J.wAim > 0){ const fore = A.foreDir.clone().applyQuaternion(Df), fwd = V3(0,0,1).applyQuaternion(Dt);
         const want = fore.multiplyScalar(.8).add(fwd.multiplyScalar(1.0)).add(V3(0,.2,0)).normalize(), cur = J.blade0.clone().applyQuaternion(Dw).normalize();
@@ -390,6 +399,7 @@ function mixRig(key){ const G0 = GLB[key], c = G0.cfg; let J0m = null;
       if (B[side + 'Shoulder']) D.set(B[side + 'Shoulder'], Dt); D.set(B[side + 'Arm'], Da); if (B[side + 'ForeArm']) D.set(B[side + 'ForeArm'], Df); D.set(B[side + 'Hand'], Dw); }
     for (const [side, lp, kp] of (LF ? [['Left', J.legR, J.shinR], ['Right', J.legL, J.shinL]] : [['Left', J.legL, J.shinL], ['Right', J.legR, J.shinR]])){ const Dl = e2q(mr(lp.rotation)), Dk = Dl.clone().multiply(aa(V3(1,0,0), kp.rotation.x));
       if (B[side + 'UpLeg']) D.set(B[side + 'UpLeg'], Dl); if (B[side + 'Leg']) D.set(B[side + 'Leg'], Dk); if (B[side + 'Foot']) D.set(B[side + 'Foot'], Dl); }
+    if (FING.length) for (const f of FING){ const g = f.side === 'Left' ? J.gripL : J.gripR, Dh2 = D.get(f.H); let t = g < .9 ? Math.sin(NOW*.06+f.lag*9)*.05 : 0; f.bs.forEach((b,k) => { t += f.a[k]*(g < 0 ? g*.6 : g); D.set(b, Dh2.clone().multiply(aa(f.ax,t))); }); }
     W.clear(); for (const b of order){ const d = D.get(b) || D.get(b.parent) || I; if (!D.has(b)) D.set(b, d); const w = d.clone().multiply(bindW.get(b)); W.set(b, w);
       const pw = b === hips ? hipsParentW : W.get(b.parent); b.quaternion.copy(pw.clone().invert().multiply(w)); }
     if (J.g2 > .02 && J.wTip && !J.fist) twoHands(J.g2); };
@@ -411,6 +421,8 @@ function mixRig(key){ const G0 = GLB[key], c = G0.cfg; let J0m = null;
     G0.tip = best > 0 ? {p:bp, len:best} : null; }
   if (G0.tip && G0.tip.len*s > .5){ J.wTip = anc(WH, G0.tip.p); J.wLen = G0.tip.len;
     root.updateMatrixWorld(true); const hp = wp(WH), tp = J.wTip.getWorldPosition(V3()).applyMatrix4(scInv); J.blade0 = tp.sub(hp).normalize(); } else { J.wTip = anc(WH, V3(0, .12/s, 0)); J.fist = true; }
+  // where a handle sits in each closed hand (model space, left side; the right is its mirror image)
+  if (c.palm) for (const [side,k] of [['Left','palmL'],['Right','palmR']]){ const i = bones.indexOf(B[side+'Hand']), p = V3(side === 'Left' ? c.palm[0] : .004-c.palm[0], c.palm[1], c.palm[2]); J[k] = p.applyMatrix4(sm.bindMatrix).applyMatrix4(sm.skeleton.boneInverses[i]); }
   J.sync(); return J; }
 function glbRig(key){
   if (GLB[key].mix) return mixRig(key);
@@ -463,8 +475,8 @@ function glbRig(key){
 // put a weapon in a hand: gripped `grip` of the way up its length, pointing forward out of the fist while the arm hangs.
 // returns the holder with its tip and base, so a boss can change weapons in the middle of a fight
 function wield(J, key, o){ const g = propMesh(key, o.len); if (!g) return null; const L = o.side === 'L', hb = J.mix ? (L ? J.handBoneL : J.handBoneR) : J.bones[L ? B_HL : B_HR], W = new THREE.Group(); g.position.y = -o.grip*o.len; g.rotation.y = o.roll||0; W.add(g); hb.add(W); J.root.updateMatrixWorld(true);
-  const hs = hb.getWorldScale(V3()).x, hq = hb.getWorldQuaternion(new THREE.Quaternion()), d = V3(0,.12,1).normalize(), inv = hq.clone().invert(); W.s0 = 1/hs; W.scale.setScalar(W.s0); W.quaternion.copy(inv.clone().multiply(new THREE.Quaternion().setFromUnitVectors(V3(0,1,0),d))); W.position.copy(hb.worldToLocal(hb.getWorldPosition(V3()).add(V3(0,-.07,0))));
-  W.tip = new THREE.Object3D(); W.tip.position.y = (1-o.grip)*o.len; W.base = new THREE.Object3D(); W.base.position.y = .12*o.len; W.add(W.tip, W.base); W.main = !L; W.blade0 = J.mix ? d.clone().applyQuaternion(inv).applyQuaternion(J.bindWH) : null; W.traverse(n => { n.userData.shared = true; }); return W; }
+  const hs = hb.getWorldScale(V3()).x, hq = hb.getWorldQuaternion(new THREE.Quaternion()), d = V3(0,.12,1).normalize(), inv = hq.clone().invert(); W.s0 = 1/hs; W.scale.setScalar(W.s0); W.quaternion.copy(inv.clone().multiply(new THREE.Quaternion().setFromUnitVectors(V3(0,1,0),d))); const pm = L ? J.palmL : J.palmR; if (pm) W.position.copy(pm); else W.position.copy(hb.worldToLocal(hb.getWorldPosition(V3()).add(V3(0,-.07,0))));
+  W.g = g; W.gy = g.position.y; W.tip = new THREE.Object3D(); W.tip.position.y = (1-o.grip)*o.len; W.base = new THREE.Object3D(); W.base.position.y = .12*o.len; W.add(W.tip, W.base); W.main = !L; W.blade0 = J.mix ? d.clone().applyQuaternion(inv).applyQuaternion(J.bindWH) : null; W.traverse(n => { n.userData.shared = true; }); return W; }
 // a static model that can still move: its points are sent through `fn` (GLSL: vec3 bend(vec3 p)), standing 1 unit tall on the ground
 function bendProp(key, uni, fn, col='#ffffff'){ const Q = PROP[key]; if (!Q) return null; if (!Q.ngeo){ const g = Q.ngeo = Q.geo.clone(), b = Q.box, s = 1/(b.max.y-b.min.y); g.translate(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2); g.scale(s,s,s); } const dec = Object.keys(uni).map(k => 'uniform float '+k+';').join('')+fn;
   const m = new THREE.MeshToonMaterial({map:Q.map, gradientMap:GRAD_SOFT, color:col}); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, uni); s.vertexShader = dec+'\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=bend(position);'); }; m.customProgramCacheKey = () => key;

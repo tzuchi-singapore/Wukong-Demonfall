@@ -1,7 +1,7 @@
 // Key-posed animation. A clip is a list of [frame, pose, phase, changes, ease]; springs on every joint add the overlap.
 const EASE = { o:t=>1-(1-t)**3, x:t=>1-(1-t)**5, i:t=>t*t*t, s:t=>t*t*(3-2*t), l:t=>t };
 const TWO = {swingH:.0, swingH2:.0, swingV:1, slam2:1, slamGround:1, thrust:1, spin:.0, charge:.8, dive:1};
-const EXTRA = {g2:0, spin:0, flip:0, roll:0, yo:0, sq:0};
+const EXTRA = {g2:0, go:0, spin:0, flip:0, roll:0, yo:0, sq:0};
 const CLIPS = {};
 function clip(name, dur, keys, o={}){ CLIPS[name] = Object.assign({name, dur, keys:keys.map(([t,p,ph,ch,e]) => ({t, e:EASE[e||'o'], P:Object.assign({}, pose(p, ph||0, 0, true), EXTRA, {g2:TWO[p]||0}, ch||{})}))}, o); }
 const PB = {};
@@ -55,7 +55,7 @@ clip('bHitR',28,[[0,'idle'],[4,'hurt',0,{tx:-.1,tz:-.42,ty:-.6,hy:-.5,hz:-.35,lz
 clip('hurtB',26,[[0,'idle'],[4,'hurt',0,{tx:.65,hx:-.4,lx:.7,rx:.7,gl:-.7,kl:.7,gr:.4},'x'],[12,'hurt',0,{tx:.45,hx:.1,lx:.4,rx:.4,gl:-.6,kl:.6}],[26,'idle']]);
 clip('hurtL',26,[[0,'idle'],[4,'hurt',0,{tx:-.1,tz:.5,ty:.7,hz:.4,hy:.5,lz:1,gzl:.3},'x'],[26,'idle']]);
 clip('hurtR',26,[[0,'idle'],[4,'hurt',0,{tx:-.1,tz:-.5,ty:-.7,hz:-.4,hy:-.5,rz:-1,gzr:-.3},'x'],[26,'idle']]);
-clip('bDie',220,[[0,'hurt',0,{tx:-.7}],[40,'lose',0,{oy:-.4}],[100,'lose',0,{oy:-.45,tx:.9,hx:.7}],[130,'down',0,{},'i'],[220,'down']]);
+clip('bDie',220,[[0,'hurt',0,{tx:-.7}],[40,'lose',0,{oy:-.4}],[100,'lose',0,{oy:-.45,tx:.7,hx:.35}],[130,'down',0,{},'i'],[220,'down']]);
 clip('gStompR',120,[[0,'idle'],[40,'idle',0,{gr:-1.45,kr:1.7,tx:-.2,tz:.12,lz:.8,rz:-.6}],[56,'idle',0,{gr:-1.55,kr:1.7,tx:-.26,tz:.14,lz:.9,rz:-.7}],[64,'idle',0,{gr:-.55,kr:.15,tx:.35,oy:-.06},'i'],[94,'idle',0,{gr:-.5,kr:.2,tx:.3,oy:-.05}],[120,'idle']]);
 clip('gStompL',120,[[0,'idle'],[40,'idle',0,{gl:-1.45,kl:1.7,tx:-.2,tz:-.12,lz:.8,rz:-.6}],[56,'idle',0,{gl:-1.55,kl:1.7,tx:-.26,tz:-.14,lz:.9,rz:-.7}],[64,'idle',0,{gl:-.55,kl:.15,tx:.35,oy:-.06},'i'],[94,'idle',0,{gl:-.5,kl:.2,tx:.3,oy:-.05}],[120,'idle']]);
 clip('gSlam',150,[[0,'idle'],[52,'slam2',0,{tx:-.5,hx:-.25,gr:.35}],[70,'slam2',0,{tx:-.62,hx:-.3,gr:.4}],[79,'slam2',1,{tx:1,oy:-.12,gl:-.9,kl:1.1,gr:.5,kr:.6},'i'],[120,'slam2',1,{tx:.95,oy:-.12,gl:-.9,kl:1.1,gr:.5,kr:.6}],[150,'idle']]);
@@ -89,13 +89,16 @@ class Body { constructor(key, sc, col, c2){ this.o = new THREE.Group(); this.F =
       else { P = Object.assign({}, pose(this.loco === 'run' ? 'idle' : this.loco, 0, this.ph, true)); const b = this.ph*.5; P.tz += Math.sin(b)*.035; P.gzl += Math.sin(b)*.03; P.gzr += Math.sin(b)*.03; P.hy += Math.sin(b*.7)*.08; P.lx += Math.sin(this.ph+.6)*.05; P.er += Math.sin(this.ph+.3)*.06; } }
     { const z = this.fz, q = Math.min(dt,1.5); for (let i=0;i<3;i++){ z[i+3] += (-z[i]*.09-z[i+3]*.2)*q; z[i] += z[i+3]*q; } P = Object.assign({},P); P.tx += z[0]; P.tz += z[1]; P.ty += z[2]; P.hx += z[0]*1.1; P.hz += z[1]*.9; P.lx -= z[0]*.8; P.rx -= z[0]*.5; P.lz += Math.abs(z[0]+z[1])*.5; P.kl += Math.abs(z[0])*.4; P.kr += Math.abs(z[0])*.3; }
     this.J.g2 = (this.J.g2||0)+((P.g2||0)-(this.J.g2||0))*Math.min(1,.25*dt);
+    if (GLB[this.J.key].cfg.head) P.hx = Math.min(P.hx, Math.max(0,.85-P.tx)); // a head this big cannot fold right under
+    // fingers: shut round a handle, or opening and snapping with the claws (`go`), never quite still
+    if (this.J.gripL !== undefined){ const q = Math.min(1,.45*dt), idle = .1+.07*Math.sin(NOW*.05+this.sc); for (const k of ['L','R']){ const want = this['hold'+k] ? 1 : idle+(P.go||0); this.J['grip'+k] += (want-this.J['grip'+k])*q; } }
     if (o.noLegs){ P.gl = P.gr = -.12; P.kl = P.kr = 0; P.oy = P.oy*.4+.1; yo += .62; }
     if (o.look) { P.hy += clamp(o.look,-.6,.6); }
     if (dt > .01) applyPose(J, P, k, spin); this.yo = yo; const c = J.h*.46; this.F.position.y = (c+yo)*this.sc+this.gnd; J.root.position.y = -c*this.sc; this.F.rotation.set(flip,0,roll);
     this.sqz *= Math.pow(.86,dt); const s = this.sc, q = this.sqz; J.root.scale.set(s*(1+q*.5), s*(1-q), s*(1+q*.5)); this.o.position.set(this.pos.x, this.y + gy(this.pos.x,this.pos.z)*(this.y<.2?1:0) - .02, this.pos.z); this.o.rotation.y = this.yaw + (o.yawOff||0);
     this.fl *= Math.pow(.84,dt); J.mat.emissive.copy(this.flashC).multiplyScalar(this.fl*.34 + (o.glow||0)); if (dt > .01 || !this.once){ J.sync(); this.once = 1; } this.o.updateMatrixWorld(true);
     if (J.mixB && J.mixB.LeftFoot && !o.noLegs && dt > .01){ // the lower foot stands on the ground, so bent knees really sink the body
-      const y0 = this.o.position.y, lf = J.mixB.LeftFoot.getWorldPosition(V3()).y-y0, rf = J.mixB.RightFoot.getWorldPosition(V3()).y-y0; if (J.fr === undefined) J.fr = .045*this.J.h; const want = this.clip && (Math.abs(flip) > .05 && Math.abs(flip-TAU) > .05 && Math.abs(flip+TAU) > .05 || yo > .03 || Math.abs(P.bx) > .25) ? 0 : clamp(J.fr*this.sc-(Math.min(lf,rf)-this.gnd), -.3*this.h, .3*this.h); this.gnd += (want-this.gnd)*Math.min(1,.45*dt); if (this.y > .05) this.gnd *= .8; }
+      const y0 = this.o.position.y, lf = J.mixB.LeftFoot.getWorldPosition(V3()).y-y0, rf = J.mixB.RightFoot.getWorldPosition(V3()).y-y0; if (J.fr === undefined) J.fr = (GLB[J.key].cfg.fr||.045)*this.J.h; const want = this.clip && (Math.abs(flip) > .05 && Math.abs(flip-TAU) > .05 && Math.abs(flip+TAU) > .05 || yo > .03 || Math.abs(P.bx) > .25) ? 0 : clamp(J.fr*this.sc-(Math.min(lf,rf)-this.gnd), -.3*this.h, .3*this.h); this.gnd += (want-this.gnd)*Math.min(1,.45*dt); if (this.y > .05) this.gnd *= .8; }
     if (J.swu){ const q = J.swu, c = J.mixB && J.mixB.Spine2 ? J.mixB.Spine2.getWorldPosition(V3()) : this.pos.clone(); if (this.cp0){ const v = c.clone().sub(this.cp0).multiplyScalar(1/Math.max(dt,.2)); if (v.length() < 2){ const t = v.multiplyScalar(-4.2).clampLength(0,.5*this.h); t.y = t.y*.6; this.sv.addScaledVector(t.sub(this.sw),.05*dt).multiplyScalar(Math.pow(.86,dt)); this.sw.addScaledVector(this.sv,dt); } } this.cp0 = c; q.uSway.value.copy(this.sw); q.uSwT.value = NOW; } this.trail.tick(J, dt, this.tw > 0, o.ext||1); this.tw -= dt; }
   bone(n){ const b = this.J.mixB ? this.J.mixB[n] : null; return b ? b.getWorldPosition(V3()) : this.J.hRA.getWorldPosition(V3()); }
   tip(){ return this.J.wTip.getWorldPosition(V3()); }
