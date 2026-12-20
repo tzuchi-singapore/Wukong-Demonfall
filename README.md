@@ -4,3 +4,5 @@ A 3D boss-fighting game in three.js. Open `index.html` from any web server (GitH
 - `models/` Tripo models. To replace one, export it rigged as GLB and keep the same file name.
 The dimming, light-shaft and ink-frame ideas were studied from Small Magic v2.2.1 (MIT, © 2026 Patch); the code here is its own.
 - `music/` the battle song 齐天大圣归来 (`.mp4` plays in the game, `.mp3` is the download)
+- Bosses: Niu Mo Wang, Erlang Shen, Hundred-Eyed Taoist (`js/bosses.js`); White Bone Demon, Red Boy, Princess Iron Fan (`js/bosses2.js`)
+- `baigu`, `baigux`, `honghai`, `tieshan` and their weapons (`bsword`, `bonehand`, `gskull`, `firespear`, `firecart`, `bafan`, `jian`) in `models/` are temporary shapes made from the art. Replace them with the rigged GLBs under the same names.

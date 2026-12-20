@@ -157,8 +157,13 @@ const GLB_CFG = {
   // rigged Tripo models
   erlang: {s:2.05, hipC:1}, daoist: {s:2.05, hipC:1},
   daoistx: {s:2.05, hipC:1},
+  // `tip` is where a held weapon points while the arm hangs (used until the rigged models arrive); rigged ones work it out themselves
+  baigu:  {s:2.05, hipC:1, neck:.59, sh:[.10,.47], hR:[-.245,.345], hL:[.245,.345], hip:.27, legX:.07, spR:.15, armR:.07, tip:[-.245,.40,.5]},
+  baigux: {s:2.05, hipC:1, neck:.58, sh:[.15,.52], hR:[-.27,.28], hL:[.27,.28], hip:.32, legX:.10, spR:.16, armR:.07},
+  honghai:{s:2.05, hipC:1, neck:.52, sh:[.17,.45], hR:[-.25,.265], hL:[.25,.265], hip:.2, legX:.1, spR:.2, armR:.09, tip:[-.25,.32,.5]},
+  tieshan:{s:2.05, hipC:1, neck:.58, sh:[.12,.49], hR:[-.18,.345], hL:[.18,.345], hip:.3, legX:.075, spR:.15, armR:.06, tip:[-.18,.40,.5]},
 };
-const PROP_KEYS = ['ruyi','centiseg'], PUPPETS = ['hound','centihead'];
+const PROP_KEYS = ['ruyi','centiseg','bsword','bonehand','gskull','firespear','firecart','bafan','jian'], PUPPETS = ['hound','centihead'];
 const GLB = {}; // key -> {geo, map, cfg}
 const B_ROOT=0, B_HIPS=1, B_SPINE=2, B_HEAD=3, B_AL=4, B_AR=5, B_LL=6, B_LR=7, B_WL=8, B_WR=9, B_FL=10, B_FR=11, B_HL=12, B_HR=13, B_SL=14, B_SR=15, NB=16;
 // which bones may share a triangle: parent/child neighbours in the skeleton (anything else is a seam that would tear)
@@ -398,7 +403,7 @@ function mixRig(key){ const G0 = GLB[key], c = G0.cfg; let J0m = null;
     const put = (b, q) => { const ww = q.clone().multiply(bindW.get(b)); W.set(b,ww); b.quaternion.copy(W.get(b.parent).clone().invert().multiply(ww)); }; put(ua,Wa); put(fa,Wf); put(ha,Wf); };
   // anchors for trails/auras: hands, and the weapon tip found from the skin (furthest vertex the right hand carries)
   const anc = (bone, p) => { const a = new THREE.Object3D(); if (p) a.position.copy(p); bone.add(a); return a; };
-  const WH = B[WS + 'Hand'], OH = B[(WS === 'Right' ? 'Left' : 'Right') + 'Hand']; J.hLA = anc(OH); J.hRA = anc(WH); J.wBase = J.hRA; J.handBoneL = OH; J.handBoneR = WH;
+  const WH = B[WS + 'Hand'], OH = B[(WS === 'Right' ? 'Left' : 'Right') + 'Hand']; J.hLA = anc(OH); J.hRA = anc(WH); J.wBase = J.hRA; J.handBoneL = OH; J.handBoneR = WH; J.bindWH = bindW.get(WH) || wq(WH);
   if (!G0.tip){ const ji = sm.geometry.attributes.skinIndex, jw = sm.geometry.attributes.skinWeight, P = sm.geometry.attributes.position, rh = bones.indexOf(WH), carried = new Set([rh]);
     bones.forEach((b, i) => { let p = b.parent; while (p && p.isBone){ if (p === WH){ carried.add(i); break; } p = p.parent; } });
     const gc = (a, i, k) => k === 0 ? a.getX(i) : k === 1 ? a.getY(i) : k === 2 ? a.getZ(i) : a.getW(i); const inv = sm.skeleton.boneInverses[rh], v = V3(); let best = -1, bp = null;
@@ -446,7 +451,7 @@ function glbRig(key){
   if (c.aura){ J.aura = new THREE.Sprite(sprMat(c.aura)); J.aura.scale.set(2.6,3.2,1); J.aura.position.y = 1.1; body.add(J.aura); }
   if (!c.tip){ J.hRA = new THREE.Object3D(); B[B_HR].add(J.hRA); J.hLA = new THREE.Object3D(); B[B_HL].add(J.hLA); J.wBase = J.hRA; J.wTip = new THREE.Object3D(); J.wTip.position.set(0,-.12,0); B[B_HR].add(J.wTip); J.fist = true; }
   if (c.tip){ // weapon anchor + a wrist that turns the blade into the strike, as for the Tripo skeletons
-    const bl = V3(c.tip[0]-c.hR[0], c.tip[1]-c.hR[1], 0), eR = c.elR || [(c.hR[0]-c.sh[0])/2, (c.sh[1]+c.hR[1])/2], fd = V3(c.hR[0]-eR[0], c.hR[1]-eR[1], 0).normalize();
+    const bl = V3(c.tip[0]-c.hR[0], c.tip[1]-c.hR[1], c.tip[2]||0), eR = c.elR || [(c.hR[0]-c.sh[0])/2, (c.sh[1]+c.hR[1])/2], fd = V3(c.hR[0]-eR[0], c.hR[1]-eR[1], 0).normalize();
     J.hRA = new THREE.Object3D(); B[B_HR].add(J.hRA); J.hLA = new THREE.Object3D(); B[B_HL].add(J.hLA); J.wBase = J.hRA; J.wTip = new THREE.Object3D(); J.wTip.position.copy(bl); B[B_HR].add(J.wTip); J.wLen = bl.length(); J.aim = true;
     const b0 = bl.clone().normalize(), base = J.sync, Q = () => new THREE.Quaternion();
     J.sync = () => { base(); if (!(J.wAim > 0)) return; const qs = B[B_SPINE].quaternion, qf = qs.clone().multiply(B[B_AR].quaternion).multiply(B[B_FR].quaternion), cur = b0.clone().applyQuaternion(B[B_HR].quaternion).applyQuaternion(qf);
@@ -454,3 +459,14 @@ function glbRig(key){
       const inv = qf.clone().invert(); B[B_HR].quaternion.premultiply(inv.multiply(R2).multiply(qf)); }; }
   J.sync(); return J;
 }
+
+// put a weapon in a hand: gripped `grip` of the way up its length, pointing forward out of the fist while the arm hangs.
+// returns the holder with its tip and base, so a boss can change weapons in the middle of a fight
+function wield(J, key, o){ const g = propMesh(key, o.len); if (!g) return null; const L = o.side === 'L', hb = J.mix ? (L ? J.handBoneL : J.handBoneR) : J.bones[L ? B_HL : B_HR], W = new THREE.Group(); g.position.y = -o.grip*o.len; g.rotation.y = o.roll||0; W.add(g); hb.add(W); J.root.updateMatrixWorld(true);
+  const hs = hb.getWorldScale(V3()).x, hq = hb.getWorldQuaternion(new THREE.Quaternion()), d = V3(0,.12,1).normalize(), inv = hq.clone().invert(); W.s0 = 1/hs; W.scale.setScalar(W.s0); W.quaternion.copy(inv.clone().multiply(new THREE.Quaternion().setFromUnitVectors(V3(0,1,0),d))); W.position.copy(hb.worldToLocal(hb.getWorldPosition(V3()).add(V3(0,-.07,0))));
+  W.tip = new THREE.Object3D(); W.tip.position.y = (1-o.grip)*o.len; W.base = new THREE.Object3D(); W.base.position.y = .12*o.len; W.add(W.tip, W.base); W.main = !L; W.blade0 = J.mix ? d.clone().applyQuaternion(inv).applyQuaternion(J.bindWH) : null; W.traverse(n => { n.userData.shared = true; }); return W; }
+// a static model that can still move: its points are sent through `fn` (GLSL: vec3 bend(vec3 p)), standing 1 unit tall on the ground
+function bendProp(key, uni, fn, col='#ffffff'){ const Q = PROP[key]; if (!Q) return null; if (!Q.ngeo){ const g = Q.ngeo = Q.geo.clone(), b = Q.box, s = 1/(b.max.y-b.min.y); g.translate(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2); g.scale(s,s,s); } const dec = Object.keys(uni).map(k => 'uniform float '+k+';').join('')+fn;
+  const m = new THREE.MeshToonMaterial({map:Q.map, gradientMap:GRAD_SOFT, color:col}); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, uni); s.vertexShader = dec+'\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=bend(position);'); }; m.customProgramCacheKey = () => key;
+  const ol = new THREE.ShaderMaterial({uniforms:uni, side:THREE.BackSide, fog:false, vertexShader:dec+'void main(){ vec4 w=modelMatrix*vec4(bend(position),1.); w.xyz+=normalize(mat3(modelMatrix)*normal)*.02; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader:'void main(){ gl_FragColor=vec4(.07,.04,.09,1.); }'});
+  const M = new THREE.Mesh(Q.ngeo, m), G = new THREE.Group(); M.castShadow = true; M.frustumCulled = false; M.userData.shared = true; const O = new THREE.Mesh(Q.ngeo, ol); O.frustumCulled = false; O.userData.shared = true; G.add(M,O); G.mat = m; G.free = () => { m.dispose(); ol.dispose(); }; return G; }
