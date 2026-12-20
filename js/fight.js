@@ -29,7 +29,7 @@ function shockRing(p, R1, dmg, o={}){ const sp = o.sp||.24; let hit = false; con
 // ==================== WUKONG ====================
 const SKILLS = [ {id:'pillar', n:'Ruyi Pillar', cn:'如意金箍', cd:520, ic:0}, {id:'quake', n:'Earthshaker', cn:'定海震地', cd:600, ic:1}, {id:'clones', n:'Hair Clones', cn:'毫毛分身', cd:960, ic:2}, {id:'seal', n:'Immobilize', cn:'定身术', cd:1080, ic:3}, {id:'cleave', n:'Mountain Cleaver', cn:'断岳一线', cd:840, ic:8} ];
 const DODGE_CD = 66;
-const SAGE = 60*10; // Great Sage lasts 10 s of fighting; its clock waits while he transforms or drops the mountain
+const SAGE = 60*16; // Great Sage lasts 16 s of fighting; its clock waits while he transforms or drops the mountain
 class Player extends Body {
   constructor(){ super('wukong',1,'#ffb52e','#fff3c4'); this.hp = this.maxhp = 100; this.focus = 0; this.ult = 0; this.sage = 0; this.gourds = 4; this.cd = {dodge:0}; SKILLS.forEach(s => this.cd[s.id] = 0); this.a = null; this.iv = 0; this.combo = 0; this.comboT = 0; this.buf = null; this.dodgeT = 99; this.used = false; this.vel = V3(); this.clones = []; }
   get spd(){ return this.sage > 0 ? .145 : .112; }
