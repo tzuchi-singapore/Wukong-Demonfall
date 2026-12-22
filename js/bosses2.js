@@ -36,11 +36,20 @@ clip('fStance',330,[[0,'idle'],[24,'raise',0,{rx:-3.1,rz:0,lx:-1.3,lz:1.1,tx:-.2
 
 // ---------------- shared pieces ----------------
 // a boss who can change what is in his hands
+// which way the cutting edge faces on each blade (prop +x / -x); 0 = both edges sharp
+const EDGE = {bsword:0, hsword:-1, jian:0, firespear:0, rspear:0};
+const wrapA = (a) => Math.atan2(Math.sin(a),Math.cos(a));
+// a swordsman turns his wrist so the edge, not the flat, meets what it cuts: every frame the blade rolls about its own length to face the way its tip is moving
+function edgeLead(f, dt){ let up = 0; for (const id in f.gl||{}) for (const W of f.gl[id]){ if (W.edge === undefined || !W.visible || !W.parent) continue; if (!up){ f.o.updateMatrixWorld(true); up = 1; }
+    const p = W.tip.getWorldPosition(V3()), ax = p.clone().sub(W.base.getWorldPosition(V3())).normalize(); if (!W.lp){ W.lp = p; continue; } const v = p.clone().sub(W.lp); W.lp = p; v.addScaledVector(ax,-v.dot(ax)); const sp = v.length()/Math.max(dt,.25);
+    const cur = W.g.rotation.y, k = ss(.03,.1,sp)*(f.tw > 0 ? 1 : .6); let to = cur;
+    if (sp > .01){ v.applyQuaternion(W.getWorldQuaternion(new THREE.Quaternion()).invert()); if (W.edge){ to = Math.atan2(-W.edge*v.z, W.edge*v.x); } else { to = Math.atan2(-v.z,v.x); if (Math.abs(wrapA(to+Math.PI-cur)) < Math.abs(wrapA(to-cur))) to += Math.PI; } }
+    W.g.rotation.y = cur+wrapA(to-cur)*Math.min(1,.6*dt)*k+wrapA(W.r0-cur)*Math.min(1,.04*dt)*(1-k); } }
 class Armed extends Boss {
-  equip(id, key, o){ this.gl = this.gl || {}; const W = wield(this.J, key, o); if (!W) return; W.J = this.J; (this.gl[id] = this.gl[id] || []).push(W); }
-  gear(id, flash){ for (const k in this.gl||{}) for (const W of this.gl[k]){ W.visible = k === id && W.J === this.J; if (W.visible && W.main){ const J = this.J; J.wTip = W.tip; J.wBase = W.base; J.fist = false; if (W.blade0) J.blade0 = W.blade0; } } this.held = id; this.trail.L.length = 0; for (const k of ['L','R']) this['hold'+k] = (this.gl[id]||[]).some(W => W.J === this.J && W.main === (k === 'R')) ? 1 : 0; if (flash){ const p = this.tip(); burst(p,flash,14,.14); FX.spawn(p,{k:3,c:flash,b:3,s:1.1,s1:.1,life:14}); } }
+  equip(id, key, o){ this.gl = this.gl || {}; const W = wield(this.J, key, o); if (!W) return; W.J = this.J; W.edge = EDGE[key]; W.r0 = o.roll||0; (this.gl[id] = this.gl[id] || []).push(W); }
+  gear(id, flash){ for (const k in this.gl||{}) for (const W of this.gl[k]){ W.visible = k === id && W.J === this.J; if (W.visible && W.main){ const J = this.J; J.wTip = W.tip; J.wBase = W.base; J.fist = false; if (W.blade0) J.blade0 = W.blade0; J.edge0 = null; } } this.held = id; this.trail.L.length = 0; for (const k of ['L','R']) this['hold'+k] = (this.gl[id]||[]).some(W => W.J === this.J && W.main === (k === 'R')) ? 1 : 0; if (flash){ const p = this.tip(); burst(p,flash,14,.14); FX.spawn(p,{k:3,c:flash,b:3,s:1.1,s1:.1,life:14}); } }
   // `loft`: the weapon leaves the palm and spins above the head
-  render(dt, o){ super.render(dt, o); const W = this.gl && this.gl.spear && this.gl.spear[0]; if (W && W.parent){ if (!W.p0) W.p0 = W.position.clone(); const k = this.a ? this.loft||0 : 0; if (k > 0 || W.lo){ W.lo = k > 0; W.position.copy(W.p0); if (k > 0){ W.parent.updateMatrixWorld(true); const p = W.parent.localToWorld(W.p0.clone()), c = this.pos.clone().setY(this.o.position.y+this.F.position.y-this.J.h*.46*this.sc+this.h*1.04); W.position.copy(W.parent.worldToLocal(p.lerp(c,k))); } W.updateMatrixWorld(true); } } }
+  render(dt, o){ super.render(dt, o); edgeLead(this, dt); const W = this.gl && this.gl.spear && this.gl.spear[0]; if (W && W.parent){ if (!W.p0) W.p0 = W.position.clone(); const k = this.a ? this.loft||0 : 0; if (k > 0 || W.lo){ W.lo = k > 0; W.position.copy(W.p0); if (k > 0){ W.parent.updateMatrixWorld(true); const p = W.parent.localToWorld(W.p0.clone()), c = this.pos.clone().setY(this.o.position.y+this.F.position.y-this.J.h*.46*this.sc+this.h*1.04); W.position.copy(W.parent.worldToLocal(p.lerp(c,k))); } W.updateMatrixWorld(true); } } }
   gsize(id, k){ for (const W of (this.gl||{})[id]||[]) { W.scale.setScalar(W.s0*k); W.g.position.y = W.gy/Math.max(1,k); } } // it grows upwards from the hand
   head(y=.2){ const b = this.J.mix ? this.J.mixB.Head : this.J.bones[B_HEAD]; return b ? b.getWorldPosition(V3()).add(V3(0,y*this.sc,0)) : this.core(); }
   mouth(){ return this.head(.14).addScaledVector(this.fwd(), .42*this.sc); }

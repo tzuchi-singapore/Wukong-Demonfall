@@ -155,7 +155,7 @@ const GLB_CFG = {
   niu:     {s:2.35, neck:.50, sh:[.165,.445], hR:[-.36,.26], hL:[.35,.27], hip:.13, legX:.09, spR:.24, armR:.1, fanZ:-.12, region:[{xMax:-.3, side:-1}]},
   niux:    {lefty:1, s:2.05, neck:.46, sh:[.15,.46], hR:[-.37,.25], hL:[.32,.33], hip:.15, legX:.09, spR:.22, armR:.1, wpn:[{a:[.267,0,-.024], b:[.372,.92,-.04], r:.055, side:1}]},
   // rigged Tripo models
-  erlang: {s:2.05, hipC:1}, daoist: {s:2.05, hipC:1},
+  erlang: {s:2.05, hipC:1, edge:1}, daoist: {s:2.05, hipC:1, edge:1},
   daoistx: {s:2.05, hipC:1},
   // `tip` is where a held weapon points while the arm hangs (used until the rigged models arrive); rigged ones work it out themselves
   baigu:  {s:2.05, head:[.74,.135,.03], fr:.041, hipC:1, fingers:[1.05,1.25,.9], palm:[.232,.332,.062], neck:.59, sh:[.10,.47], hR:[-.245,.345], hL:[.245,.345], hip:.27, legX:.07, spR:.15, armR:.07, tip:[-.245,.40,.5]},
@@ -399,6 +399,9 @@ function mixRig(key){ const G0 = GLB[key], c = G0.cfg; let J0m = null;
       if (side === WS && J.blade0 && J.wAim > 0){ const fore = A.foreDir.clone().applyQuaternion(Df), fwd = V3(0,0,1).applyQuaternion(Dt);
         const want = fore.multiplyScalar(.8).add(fwd.multiplyScalar(1.0)).add(V3(0,.2,0)).normalize(), cur = J.blade0.clone().applyQuaternion(Dw).normalize();
         const R = Q().setFromUnitVectors(cur, want); Dw.premultiply(I.clone().slerp(R, Math.min(1, J.wAim))); }
+      // and roll it about its length so the edge, not the flat, leads the cut
+      if (side === WS && J.blade0 && J.edge0){ const b = J.blade0.clone().applyQuaternion(Dw).normalize(), e = J.edge0.clone().applyQuaternion(Dw); e.addScaledVector(b,-e.dot(b)).normalize(); const pb = J.pBlade; J.pBlade = b.clone(); if (pb){ const v = b.clone().sub(pb); if (J.spinD) v.add(V3(0,1,0).cross(b).multiplyScalar(J.spinD)); const sp = v.length(); if (sp > .004){ v.addScaledVector(b,-v.dot(b)).normalize(); let th = Math.atan2(e.clone().cross(v).dot(b), e.dot(v)); const r0 = J.rollE||0; if (Math.abs(Math.atan2(Math.sin(th+Math.PI-r0),Math.cos(th+Math.PI-r0))) < Math.abs(Math.atan2(Math.sin(th-r0),Math.cos(th-r0)))) th += Math.PI; const k = Math.min(1,(sp-.004)/.03)*(J.tw > 0 ? 1 : .6); J.rollE = r0+Math.atan2(Math.sin(th-r0),Math.cos(th-r0))*Math.min(1,.55*k); } else J.rollE = (J.rollE||0)*.96; }
+        if (J.rollE){ Dw.premultiply(aa(b, J.rollE)); } }
       if (B[side + 'Shoulder']) D.set(B[side + 'Shoulder'], Dt); D.set(B[side + 'Arm'], Da); if (B[side + 'ForeArm']) D.set(B[side + 'ForeArm'], Df); D.set(B[side + 'Hand'], Dw); }
     for (const [side, lp, kp] of (LF ? [['Left', J.legR, J.shinR], ['Right', J.legL, J.shinL]] : [['Left', J.legL, J.shinL], ['Right', J.legR, J.shinR]])){ const Dl = e2q(mr(lp.rotation)), Dk = Dl.clone().multiply(aa(V3(1,0,0), kp.rotation.x));
       if (B[side + 'UpLeg']) D.set(B[side + 'UpLeg'], Dl); if (B[side + 'Leg']) D.set(B[side + 'Leg'], Dk); if (B[side + 'Foot']) D.set(B[side + 'Foot'], Dl); }
@@ -421,9 +424,12 @@ function mixRig(key){ const G0 = GLB[key], c = G0.cfg; let J0m = null;
     bones.forEach((b, i) => { let p = b.parent; while (p && p.isBone){ if (p === WH){ carried.add(i); break; } p = p.parent; } });
     const gc = (a, i, k) => k === 0 ? a.getX(i) : k === 1 ? a.getY(i) : k === 2 ? a.getZ(i) : a.getW(i); const inv = sm.skeleton.boneInverses[rh], v = V3(); let best = -1, bp = null;
     for (let i=0;i<P.count;i++){ let wsum = 0; for (let k=0;k<4;k++) if (carried.has(gc(ji,i,k))) wsum += gc(jw,i,k); if (wsum < (G0.cfg && G0.cfg.tipW || .55)) continue; v.fromBufferAttribute(P, i).applyMatrix4(sm.bindMatrix).applyMatrix4(inv); const d = v.length(); if (d > best){ best = d; bp = v.clone(); } }
-    G0.tip = best > 0 ? {p:bp, len:best} : null; }
+    G0.tip = best > 0 ? {p:bp, len:best} : null;
+    // the blade's width: spread of the outer half of the weapon across its length (a round staff has none)
+    if (G0.tip){ const ax = bp.clone().normalize(), pts = []; for (let i=0;i<P.count;i+=1){ let wsum = 0; for (let k=0;k<4;k++) if (carried.has(gc(ji,i,k))) wsum += gc(jw,i,k); if (wsum < .55) continue; v.fromBufferAttribute(P, i).applyMatrix4(sm.bindMatrix).applyMatrix4(inv); const t = v.dot(ax); if (t < best*.45) continue; pts.push(v.clone().addScaledVector(ax,-t)); }
+      if (pts.length > 20){ const m = pts.reduce((a,p) => a.add(p), V3()).multiplyScalar(1/pts.length); let best2 = 0, bw = null, bmin = 1e9; for (let a=0;a<36;a++){ const d = V3(1,0,0); const u = Math.abs(ax.x) < .9 ? V3(1,0,0) : V3(0,1,0); const e1 = u.clone().addScaledVector(ax,-u.dot(ax)).normalize(), e2 = ax.clone().cross(e1); d.copy(e1).multiplyScalar(Math.cos(a/36*Math.PI)).addScaledVector(e2,Math.sin(a/36*Math.PI)); let s2 = 0; for (const p of pts){ const q = p.clone().sub(m).dot(d); s2 += q*q; } if (s2 > best2){ best2 = s2; bw = d.clone(); } bmin = Math.min(bmin,s2); } G0.edge = GLB_CFG[key] && GLB_CFG[key].edge && best2 > bmin*1.6 ? bw : null; } } }
   if (G0.tip && G0.tip.len*s > .5){ J.wTip = anc(WH, G0.tip.p); J.wLen = G0.tip.len;
-    root.updateMatrixWorld(true); const hp = wp(WH), tp = J.wTip.getWorldPosition(V3()).applyMatrix4(scInv); J.blade0 = tp.sub(hp).normalize(); } else { J.wTip = anc(WH, V3(0, .12/s, 0)); J.fist = true; }
+    root.updateMatrixWorld(true); const hp = wp(WH), tp = J.wTip.getWorldPosition(V3()).applyMatrix4(scInv); J.blade0 = tp.sub(hp).normalize(); if (G0.edge){ J.edgeL = G0.edge; } if (G0.edge) J.edge0 = G0.edge.clone().applyQuaternion(wq(WH)).normalize(); } else { J.wTip = anc(WH, V3(0, .12/s, 0)); J.fist = true; }
   // where a handle sits in each closed hand (model space, left side; the right is its mirror image)
   if (c.palm) for (const [side,k] of [['Left','palmL'],['Right','palmR']]){ const i = bones.indexOf(B[side+'Hand']), p = V3(side === 'Left' ? c.palm[0] : (c.cx !== undefined ? 2*c.cx : .004)-c.palm[0], c.palm[1], c.palm[2]); J[k] = p.applyMatrix4(sm.bindMatrix).applyMatrix4(sm.skeleton.boneInverses[i]); }
   J.sync(); return J; }
