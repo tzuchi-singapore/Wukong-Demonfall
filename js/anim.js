@@ -94,6 +94,7 @@ class Body { constructor(key, sc, col, c2){ this.o = new THREE.Group(); this.F =
     if (this.J.gripL !== undefined){ const q = Math.min(1,.45*dt), idle = .1+.07*Math.sin(NOW*.05+this.sc); for (const k of ['L','R']){ const want = this['hold'+k] ? 1 : idle+(P.go||0); this.J['grip'+k] += (want-this.J['grip'+k])*q; } }
     if (o.noLegs){ P.gl = P.gr = -.12; P.kl = P.kr = 0; P.oy = P.oy*.4+.1; yo += .62; }
     if (o.look) { P.hy += clamp(o.look,-.6,.6); }
+    if (o.add) for (const q in o.add) P[q] = (P[q]||0)+o.add[q];
     if (dt > .01) applyPose(J, P, k, spin); this.yo = yo; const c = J.h*.46; this.F.position.y = (c+yo)*this.sc+this.gnd; J.root.position.y = -c*this.sc; this.F.rotation.set(flip,0,roll);
     this.sqz *= Math.pow(.86,dt); const s = this.sc, q = this.sqz; J.root.scale.set(s*(1+q*.5), s*(1-q), s*(1+q*.5)); this.o.position.set(this.pos.x, this.y + gy(this.pos.x,this.pos.z)*(this.y<.2?1:0) - .02, this.pos.z); this.o.rotation.y = this.yaw + (o.yawOff||0);
     this.fl *= Math.pow(.84,dt); J.mat.emissive.copy(this.flashC).multiplyScalar(this.fl*.34 + (o.glow||0)); if (dt > .01 || !this.once){ J.sync(); this.once = 1; } this.o.updateMatrixWorld(true);

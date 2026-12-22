@@ -162,8 +162,11 @@ const GLB_CFG = {
   baigux: {s:2.05, head:[.73,.15,.035], fr:.057, hipC:1, fingers:[.3,.5,.45], neck:.58, sh:[.15,.52], hR:[-.27,.28], hL:[.27,.28], hip:.32, legX:.10, spR:.16, armR:.07},
   honghai:{s:2.05, head:[.735,.205,.06], fr:.05, hipC:1, palm:[.268,.242,.055], neck:.52, sh:[.17,.45], hR:[-.25,.265], hL:[.25,.265], hip:.2, legX:.1, spR:.2, armR:.09, tip:[-.25,.32,.5]},
   tieshan:{s:2.05, head:[.73,.125,.035], fr:.041, hipC:1, palm:[.188,.336,.022], neck:.58, sh:[.12,.49], hR:[-.18,.345], hL:[.18,.345], hip:.3, legX:.075, spR:.15, armR:.06, tip:[-.18,.40,.5]},
+  sidawang:{s:2.05, cx:.01, head:[.68,.17,.05], fr:.05, hipC:1, palm:[.262,.37,.137], neck:.6, sh:[.17,.57], hR:[-.25,.4], hL:[.25,.4], hip:.3, legX:.1, spR:.2, armR:.09, tip:[-.25,.4,.5]},
+  huangpao:{s:2.05, cx:.064, head:[.74,.2,.05], fr:.045, hipC:1, palm:[.278,.29,-.03], neck:.53, sh:[.12,.48], hR:[-.15,.3], hL:[.28,.3], hip:.33, legX:.07, spR:.15, armR:.07, tip:[-.15,.3,.5]},
+  liuer:{s:2.05, cx:-.033, head:[.76,.22,.05], fr:.045, hipC:1, palm:[.218,.37,.066], neck:.53, sh:[.12,.47], hR:[-.28,.37], hL:[.22,.37], hip:.3, legX:.07, spR:.15, armR:.07, tip:[-.28,.37,.5]},
 };
-const PROP_KEYS = ['ruyi','centiseg','bsword','bonehand','gskull','firespear','firecart','bafan','jian'], PUPPETS = ['hound','centihead'];
+const PROP_KEYS = ['ruyi','centiseg','bsword','bonehand','gskull','firespear','firecart','bafan','jian','hsword','pearl','zhuo','irod','rspear','rhino'], PUPPETS = ['hound','centihead'];
 const GLB = {}; // key -> {geo, map, cfg}
 const B_ROOT=0, B_HIPS=1, B_SPINE=2, B_HEAD=3, B_AL=4, B_AR=5, B_LL=6, B_LR=7, B_WL=8, B_WR=9, B_FL=10, B_FR=11, B_HL=12, B_HR=13, B_SL=14, B_SR=15, NB=16;
 // which bones may share a triangle: parent/child neighbours in the skeleton (anything else is a seam that would tear)
@@ -422,7 +425,7 @@ function mixRig(key){ const G0 = GLB[key], c = G0.cfg; let J0m = null;
   if (G0.tip && G0.tip.len*s > .5){ J.wTip = anc(WH, G0.tip.p); J.wLen = G0.tip.len;
     root.updateMatrixWorld(true); const hp = wp(WH), tp = J.wTip.getWorldPosition(V3()).applyMatrix4(scInv); J.blade0 = tp.sub(hp).normalize(); } else { J.wTip = anc(WH, V3(0, .12/s, 0)); J.fist = true; }
   // where a handle sits in each closed hand (model space, left side; the right is its mirror image)
-  if (c.palm) for (const [side,k] of [['Left','palmL'],['Right','palmR']]){ const i = bones.indexOf(B[side+'Hand']), p = V3(side === 'Left' ? c.palm[0] : .004-c.palm[0], c.palm[1], c.palm[2]); J[k] = p.applyMatrix4(sm.bindMatrix).applyMatrix4(sm.skeleton.boneInverses[i]); }
+  if (c.palm) for (const [side,k] of [['Left','palmL'],['Right','palmR']]){ const i = bones.indexOf(B[side+'Hand']), p = V3(side === 'Left' ? c.palm[0] : (c.cx !== undefined ? 2*c.cx : .004)-c.palm[0], c.palm[1], c.palm[2]); J[k] = p.applyMatrix4(sm.bindMatrix).applyMatrix4(sm.skeleton.boneInverses[i]); }
   J.sync(); return J; }
 function glbRig(key){
   if (GLB[key].mix) return mixRig(key);

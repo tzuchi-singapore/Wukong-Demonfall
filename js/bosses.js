@@ -28,7 +28,7 @@ class Boss extends Body {
       else if (G.phase === 'fight'){ this.cool -= dt; this.move(dt); if (this.cool <= 0 && !P.dead) this.think(); } else this.loco = 'idle'; }
     this.draw(dt, d0); }
   move(dt){ const d = this.dist(P.pos), a = this.face(.045*dt); this.loco = 'idle'; let lean = 0; if (this.clip) return; if (d > this.keep+.8){ this.step(this.spd*dt); this.loco = 'run'; } else { if (Math.random() < .008*dt) this.strafe *= -1; const s = this.spd*.45*dt*this.strafe; this.pos.x += Math.cos(this.yaw)*s; this.pos.z -= Math.sin(this.yaw)*s; if (d < this.keep*.55) this.step(-this.spd*.4*dt); keepIn(this.pos,PLAY_R-1); this.loco = 'run'; lean = this.strafe*-.06; } this.lean = lean; }
-  draw(dt, d0){ this.y = this.lk; const look = angD(this.yaw, angTo(this.pos,P.pos)) < 1.4 ? (((angTo(this.pos,P.pos)-this.yaw+Math.PI*3)%TAU+TAU)%TAU-Math.PI)*.6 : 0; this.render(dt, {run:.2/Math.sqrt(this.vis())*1.5, look:this.stun>0||this.dead?0:look, lean:this.lean, noLegs:this.form===1, glow:this.froz>0?.22+.1*Math.sin(NOW*.2):this.cutT>0?.3:0}); this.J.mat.color.setRGB(...(this.froz>0?[1.1,.95,.55]:[1,1,1])); }
+  draw(dt, d0){ this.y = this.lk; const look = angD(this.yaw, angTo(this.pos,P.pos)) < 1.4 ? (((angTo(this.pos,P.pos)-this.yaw+Math.PI*3)%TAU+TAU)%TAU-Math.PI)*.6 : 0; this.render(dt, {add:this.addP, run:.2/Math.sqrt(this.vis())*1.5, look:this.stun>0||this.dead?0:look, lean:this.lean, noLegs:this.form===1, glow:this.froz>0?.22+.1*Math.sin(NOW*.2):this.cutT>0?.3:0}); this.J.mat.color.setRGB(...(this.froz>0?[1.1,.95,.55]:[1,1,1])); }
 }
 // =============== 牛魔王 ===============
 const TITAN = 4, TK = TITAN/5.6; // how many times bigger the titan is than the normal bull king; his reach scales with it
