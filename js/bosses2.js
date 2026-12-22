@@ -37,14 +37,16 @@ clip('fStance',330,[[0,'idle'],[24,'raise',0,{rx:-3.1,rz:0,lx:-1.3,lz:1.1,tx:-.2
 // ---------------- shared pieces ----------------
 // a boss who can change what is in his hands
 // which way the cutting edge faces on each blade (prop +x / -x); 0 = both edges sharp
-const EDGE = {bsword:0, hsword:-1, jian:0, firespear:0, rspear:0};
+const EDGE = {bsword:0, hsword:-1, jian:0, firespear:0, rspear:-1};
 const wrapA = (a) => Math.atan2(Math.sin(a),Math.cos(a));
 // a swordsman turns his wrist so the edge, not the flat, meets what it cuts: every frame the blade rolls about its own length to face the way its tip is moving
 function edgeLead(f, dt){ let up = 0; for (const id in f.gl||{}) for (const W of f.gl[id]){ if (W.edge === undefined || !W.visible || !W.parent) continue; if (!up){ f.o.updateMatrixWorld(true); up = 1; }
     const p = W.tip.getWorldPosition(V3()), ax = p.clone().sub(W.base.getWorldPosition(V3())).normalize(); if (!W.lp){ W.lp = p; continue; } const v = p.clone().sub(W.lp); W.lp = p; v.addScaledVector(ax,-v.dot(ax)); const sp = v.length()/Math.max(dt,.25);
     const cur = W.g.rotation.y, k = ss(.03,.1,sp)*(f.tw > 0 ? 1 : .6); let to = cur;
     if (sp > .01){ v.applyQuaternion(W.getWorldQuaternion(new THREE.Quaternion()).invert()); if (W.edge){ to = Math.atan2(-W.edge*v.z, W.edge*v.x); } else { to = Math.atan2(-v.z,v.x); if (Math.abs(wrapA(to+Math.PI-cur)) < Math.abs(wrapA(to-cur))) to += Math.PI; } }
-    W.g.rotation.y = cur+wrapA(to-cur)*Math.min(1,.6*dt)*k+wrapA(W.r0-cur)*Math.min(1,.04*dt)*(1-k); } }
+    // at rest the edge faces out, toward the foe and away from the body, never back at the holder
+    let r0 = W.r0; if (k < 1){ const m = p.clone().add(W.base.getWorldPosition(V3())).multiplyScalar(.5), d = f.fwd().clone().setY(0).normalize(), out = m.clone().sub(f.pos).setY(0); if (out.lengthSq() > 1e-4) d.addScaledVector(out.normalize(), .6); d.addScaledVector(ax,-d.dot(ax)); if (d.lengthSq() > 1e-4){ d.applyQuaternion(W.getWorldQuaternion(new THREE.Quaternion()).invert()); const g = W.edge || 1; r0 = cur+wrapA(Math.atan2(-g*d.z, g*d.x)-cur); if (!W.edge && Math.abs(wrapA(r0+Math.PI-cur)) < Math.abs(r0-cur)) r0 += Math.PI; } }
+    W.g.rotation.y = cur+wrapA(to-cur)*Math.min(1,.6*dt)*k+wrapA(r0-cur)*Math.min(1,.08*dt)*(1-k); } }
 class Armed extends Boss {
   equip(id, key, o){ this.gl = this.gl || {}; const W = wield(this.J, key, o); if (!W) return; W.J = this.J; W.edge = EDGE[key]; W.r0 = o.roll||0; (this.gl[id] = this.gl[id] || []).push(W); }
   gear(id, flash){ for (const k in this.gl||{}) for (const W of this.gl[k]){ W.visible = k === id && W.J === this.J; if (W.visible && W.main){ const J = this.J; J.wTip = W.tip; J.wBase = W.base; J.fist = false; if (W.blade0) J.blade0 = W.blade0; J.edge0 = null; } } this.held = id; this.trail.L.length = 0; for (const k of ['L','R']) this['hold'+k] = (this.gl[id]||[]).some(W => W.J === this.J && W.main === (k === 'R')) ? 1 : 0; if (flash){ const p = this.tip(); burst(p,flash,14,.14); FX.spawn(p,{k:3,c:flash,b:3,s:1.1,s1:.1,life:14}); } }
