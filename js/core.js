@@ -6,7 +6,7 @@ const R = new THREE.WebGLRenderer({canvas, antialias:false, powerPreference:'hig
 R.outputEncoding = THREE.LinearEncoding; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.autoClear = true;
 R.localClippingEnabled = true;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .15, 420);
-const OPT = { q:1, flash:true, mus:.8, sfx:.8, track:0, lock:true, diff:1 };
+const OPT = { q:1, subs:true, flash:true, mus:.8, sfx:.8, track:0, lock:true, diff:1 };
 try { Object.assign(OPT, JSON.parse(localStorage.getItem('wkdf_opt') || '{}')); if (OPT.music === false) OPT.mus = 0; delete OPT.music; } catch(e){}
 const saveOpt = () => { try { localStorage.setItem('wkdf_opt', JSON.stringify(OPT)); } catch(e){} };
 let NOW = 0; // game clock in frames (slows with slow motion)
@@ -183,7 +183,7 @@ for (const k in SFXS){ const synth = SFX[k]; SFX[k] = (...a) => { const L = SFXS
 function sfxLoad(){ return Promise.all(Object.values(SFXS).flat().map(n => smpLoad('audio/sfx/'+n+'.mp3'))); }
 // voices: one channel per character, so a new line cuts that character's last one; big lines wait for each other
 const VO = { map:null, ch:{}, cd:{}, busy:0,
-  async load(chs){ try { if (!VO.map) VO.map = await (await fetch('audio/vo.json')).json(); } catch(e){ return; } await Promise.all(chs.flatMap(c => Object.values(VO.map[c]||{}).map(f => smpLoad(`audio/vo/${c}/${f}.mp3`)))); },
+  async load(chs){ try { if (!VO.map) VO.map = await (await fetch('audio/vo.json?v=14')).json(); } catch(e){ return; } await Promise.all(chs.flatMap(c => Object.values(VO.map[c]||{}).map(f => smpLoad(`audio/vo/${c}/${f}.mp3`)))); },
   has(c, k){ return !!(VO.map && VO.map[c] && (VO.map[c][k] || Object.keys(VO.map[c]).some(x => x.startsWith(k) && /\d$/.test(x)))); },
   say(c, k, o={}){ const m = VO.map && VO.map[c]; if (!m || !AU.ctx) return 0; let keys = m[k] ? [k] : Object.keys(m).filter(x => x.startsWith(k) && /^\d+$/.test(x.slice(k.length))); if (!keys.length) return 0;
     if (o.chance !== undefined && Math.random() > o.chance) return 0; const now = performance.now(), ck = c+':'+(o.group||k); if (now < (VO.cd[ck]||0)) return 0;
@@ -191,8 +191,13 @@ const VO = { map:null, ch:{}, cd:{}, busy:0,
     const pick = keys.length > 1 ? keys.filter(x => x !== (VO.last||{})[c]) : keys, key = pick[Math.random()*pick.length|0], b = SMP.buf[`audio/vo/${c}/${m[key]}.mp3`]; if (!b) return 0;
     if (cur && cur.s && cur.end > now){ try { cur.s.g.gain.setTargetAtTime(0, AU.ctx.currentTime, .03); cur.s.stop(AU.ctx.currentTime+.12); } catch(e){} }
     const s = smp(`audio/vo/${c}/${m[key]}.mp3`, (o.vol||1)*1.05, 1, {delay:o.delay||0}); if (!s) return 0; const end = now+(o.delay||0)*1000+b.duration*1000;
-    VO.ch[c] = {s, end, pri}; (VO.last = VO.last||{})[c] = key; VO.cd[ck] = now+(o.cd||0)*1000/60; if (pri >= 3){ VO.busy = Math.max(VO.busy, end); VO.bc = c; } return b.duration; },
-  stop(){ for (const c in VO.ch){ const v = VO.ch[c]; try { v.s && v.s.stop(); } catch(e){} } VO.ch = {}; VO.busy = 0; } };
+    VO.ch[c] = {s, end, pri}; sub(c, key, o.delay||0, b.duration); (VO.last = VO.last||{})[c] = key; VO.cd[ck] = now+(o.cd||0)*1000/60; if (pri >= 3){ VO.busy = Math.max(VO.busy, end); VO.bc = c; } return b.duration; },
+  dur(c, k){ const f = VO.map && VO.map[c] && VO.map[c][k], b = f && SMP.buf[`audio/vo/${c}/${f}.mp3`]; return b ? b.duration : 0; },
+  stop(){ for (const c in VO.ch){ const v = VO.ch[c]; try { v.s && v.s.stop(); } catch(e){} } VO.ch = {}; VO.busy = 0; subOff(); } };
+// subtitles for the story lines: speaker, Chinese line, English line
+const SUBT = []; const NAMES = {wukong:'孙悟空'};
+function sub(c, k, delay, dur){ const L = typeof LINES !== 'undefined' && LINES[c] && LINES[c][k]; if (!L || !OPT.subs) return; SUBT.push(setTimeout(() => { const e = document.getElementById('sub'); if (!e) return; e.children[0].textContent = NAMES[c] || (BOSSES[c] && BOSSES[c].cn) || ''; e.children[1].textContent = L[0]; e.children[2].textContent = L[1]; e.classList.add('on'); clearTimeout(sub.t); sub.t = setTimeout(() => e.classList.remove('on'), dur*1000+350); }, delay*1000)); }
+function subOff(){ SUBT.forEach(clearTimeout); SUBT.length = 0; clearTimeout(sub.t); const e = document.getElementById('sub'); e && e.classList.remove('on'); }
 // music goes through the mixer too: iPhones ignore the volume of an <audio> tag, but obey a gain node
 const TRACKS = [{n:'齐天大圣归来', f:'music/qitian.mp4', g:.95}, {n:'Original theme', f:'bgm.mp4', g:.63}];
 const BGM = (() => { const a = new Audio(); a.loop = true; a.preload = 'none'; a.setAttribute('playsinline',''); let gain = null, want = false, cur = -1;
