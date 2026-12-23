@@ -171,6 +171,28 @@ const SFX = {
   dodge(){ noise(.22,1500,.9,.22,'bandpass',500); }, perfect(){ [1046,1568,2093].forEach((f,i)=>tone(f,f,.7,'sine',.14,i*.05)); noise(.7,5000,.6,.08,'bandpass',800); }, jump(){ noise(.14,600,1,.14,'bandpass',1300); },
   heal(){ [523,659,784,1046].forEach((f,i)=>tone(f,f*1.01,.5,'sine',.1,i*.08)); }, hurt(){ noise(.2,500,.8,.4); tone(210,80,.22,'sawtooth',.16); }, gong(){ [98,196.6,294,413].forEach((f,i)=>tone(f,f*.985,3.2-i*.5,'sine',.3/(i+1))); noise(.4,900,.8,.15); },
   freeze(){ [1760,2217,2637,3520].forEach((f,i)=>tone(f,f*.99,1,'sine',.07,i*.04)); tone(80,60,.5,'sine',.4); }, ui(){ tone(660,990,.07,'triangle',.12); }, dead(){ tone(220,40,2,'sawtooth',.14); noise(1.8,500,.5,.3,'lowpass',50); }, burrow(){ noise(.9,220,.7,.45,'lowpass',90); } };
+// ---------- recorded sound: Higgsfield-made effects and the characters' voices ----------
+const SMP = {buf:{}, q:{}};
+function smpLoad(path){ if (SMP.q[path]) return SMP.q[path]; const C = ac(); if (!C) return Promise.resolve(); return SMP.q[path] = fetch(path).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok,no) => C.decodeAudioData(b, ok, no))).then(d => { SMP.buf[path] = d; }).catch(() => { delete SMP.q[path]; }); }
+function smp(path, vol=1, rate=1, o={}){ const b = SMP.buf[path], c = AU.ctx; if (!b || !c) return null; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(o.bus || AU.out); s.start(c.currentTime+(o.delay||0)); s.g = g; return s; }
+// each synth effect plays its recorded sample when it has loaded, and falls back to the synth until then
+const SFXS = {swing:['swing1','swing2'], hit:['hit1','hit2'], heavy:['heavy'], clang:['clang'], quake:['quake'], boom:['boom'], roar:['roar'], magic:['magic'], charge:['charge'], beam:['beam'], zap:['zap'], dodge:['dodge'], perfect:['perfect'], jump:['jump'], heal:['heal'], hurt:['hurt'], gong:['gong'], freeze:['freeze'], dead:['dead'], burrow:['burrow']};
+const SFXV = {swing:.55, hit:.85, heavy:.95, clang:.6, quake:.95, boom:1, roar:.8, magic:.7, charge:.6, beam:.75, zap:.7, dodge:.55, perfect:.8, jump:.45, heal:.7, hurt:.75, gong:.8, freeze:.7, dead:.8, burrow:.8};
+const SFXT = {};
+for (const k in SFXS){ const synth = SFX[k]; SFX[k] = (...a) => { const L = SFXS[k], p = 'audio/sfx/'+L[Math.random()*L.length|0]+'.mp3', now = performance.now(); if (now-(SFXT[k]||0) < 35) return; SFXT[k] = now; let r = .94+Math.random()*.12; if (k === 'swing') r *= Math.min(1.25,Math.sqrt(a[0]||1)); if (k === 'roar') r *= a[0]||1; if (!smp(p, SFXV[k], r)) synth(...a); }; }
+function sfxLoad(){ return Promise.all(Object.values(SFXS).flat().map(n => smpLoad('audio/sfx/'+n+'.mp3'))); }
+// voices: one channel per character, so a new line cuts that character's last one; big lines wait for each other
+const VO = { map:null, ch:{}, cd:{}, busy:0,
+  async load(chs){ try { if (!VO.map) VO.map = await (await fetch('audio/vo.json')).json(); } catch(e){ return; } await Promise.all(chs.flatMap(c => Object.values(VO.map[c]||{}).map(f => smpLoad(`audio/vo/${c}/${f}.mp3`)))); },
+  has(c, k){ return !!(VO.map && VO.map[c] && (VO.map[c][k] || Object.keys(VO.map[c]).some(x => x.startsWith(k) && /\d$/.test(x)))); },
+  say(c, k, o={}){ const m = VO.map && VO.map[c]; if (!m || !AU.ctx) return 0; let keys = m[k] ? [k] : Object.keys(m).filter(x => x.startsWith(k) && /^\d+$/.test(x.slice(k.length))); if (!keys.length) return 0;
+    if (o.chance !== undefined && Math.random() > o.chance) return 0; const now = performance.now(), ck = c+':'+(o.group||k); if (now < (VO.cd[ck]||0)) return 0;
+    const pri = o.pri||1, cur = VO.ch[c]; if (cur && cur.end > now && cur.pri > pri) return 0; if (pri < 3 && VO.busy > now && c !== VO.bc) return 0;
+    const pick = keys.length > 1 ? keys.filter(x => x !== (VO.last||{})[c]) : keys, key = pick[Math.random()*pick.length|0], b = SMP.buf[`audio/vo/${c}/${m[key]}.mp3`]; if (!b) return 0;
+    if (cur && cur.s && cur.end > now){ try { cur.s.g.gain.setTargetAtTime(0, AU.ctx.currentTime, .03); cur.s.stop(AU.ctx.currentTime+.12); } catch(e){} }
+    const s = smp(`audio/vo/${c}/${m[key]}.mp3`, (o.vol||1)*1.05, 1, {delay:o.delay||0}); if (!s) return 0; const end = now+(o.delay||0)*1000+b.duration*1000;
+    VO.ch[c] = {s, end, pri}; (VO.last = VO.last||{})[c] = key; VO.cd[ck] = now+(o.cd||0)*1000/60; if (pri >= 3){ VO.busy = Math.max(VO.busy, end); VO.bc = c; } return b.duration; },
+  stop(){ for (const c in VO.ch){ const v = VO.ch[c]; try { v.s && v.s.stop(); } catch(e){} } VO.ch = {}; VO.busy = 0; } };
 // music goes through the mixer too: iPhones ignore the volume of an <audio> tag, but obey a gain node
 const TRACKS = [{n:'齐天大圣归来', f:'music/qitian.mp4', g:.95}, {n:'Original theme', f:'bgm.mp4', g:.63}];
 const BGM = (() => { const a = new Audio(); a.loop = true; a.preload = 'none'; a.setAttribute('playsinline',''); let gain = null, want = false, cur = -1;
