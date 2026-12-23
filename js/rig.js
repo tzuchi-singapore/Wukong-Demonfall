@@ -150,8 +150,9 @@ function applyPoseLerp(J, P, k, spin){
 
 const GOLD='#e8b23a';
 const GLB_CFG = {
-  wukong:  {staff:1, detachL:.1, detachR:.1, s:2.05, neck:.60, sh:[.17,.51], hR:[-.27,.36], hL:[.30,.36], hip:.24, legX:.09, backZ:-.1, spR:.17, wpn:[{a:[-.42,.06,.26], b:[-.078,.655,-.23], r:.06, side:-1}]},
-  wukongx: {s:2.05, neck:.50, sh:[.14,.435], hR:[-.20,.28], hL:[.33,.28], hip:.15, legX:.07, backZ:-.08, spR:.17, wpn:[{a:[-.40,.07,.33], b:[.33,.77,-.35], r:.045, side:-1}], cloud:1},
+  // one body for both forms: `wukong` wears the dark coat of paint, `wukongx` the gold one
+  wukong:  {s:2.05, cx:0, head:[.76,.215,.045], hipC:1, palm:[.268,.25,.06], fr:.05},
+  wukongx: {s:2.05, cx:0, head:[.76,.215,.045], hipC:1, palm:[.268,.25,.06], fr:.05},
   niu:     {s:2.35, neck:.50, sh:[.165,.445], hR:[-.36,.26], hL:[.35,.27], hip:.13, legX:.09, spR:.24, armR:.1, fanZ:-.12, region:[{xMax:-.3, side:-1}]},
   niux:    {lefty:1, s:2.05, neck:.46, sh:[.15,.46], hR:[-.37,.25], hL:[.32,.33], hip:.15, legX:.09, spR:.22, armR:.1, wpn:[{a:[.267,0,-.024], b:[.372,.92,-.04], r:.055, side:1}]},
   // rigged Tripo models
@@ -166,7 +167,7 @@ const GLB_CFG = {
   huangpao:{s:2.05, cx:.064, head:[.74,.2,.05], fr:.045, hipC:1, palm:[.278,.29,-.03], neck:.53, sh:[.12,.48], hR:[-.15,.3], hL:[.28,.3], hip:.33, legX:.07, spR:.15, armR:.07, tip:[-.15,.3,.5]},
   liuer:{s:2.05, cx:-.033, head:[.76,.22,.05], fr:.045, hipC:1, palm:[.218,.37,.066], neck:.53, sh:[.12,.47], hR:[-.28,.37], hL:[.22,.37], hip:.3, legX:.07, spR:.15, armR:.07, tip:[-.28,.37,.5]},
 };
-const PROP_KEYS = ['ruyi','centiseg','bsword','bonehand','gskull','firespear','firecart','bafan','jian','hsword','pearl','zhuo','irod','rspear','rhino'], PUPPETS = ['hound','centihead'];
+const PROP_KEYS = ['ruyi','jgb','dhead','centiseg','bsword','bonehand','gskull','firespear','firecart','bafan','jian','hsword','pearl','zhuo','irod','rspear','rhino'], PUPPETS = ['hound','centihead'];
 const GLB = {}; // key -> {geo, map, cfg}
 const B_ROOT=0, B_HIPS=1, B_SPINE=2, B_HEAD=3, B_AL=4, B_AR=5, B_LL=6, B_LR=7, B_WL=8, B_WR=9, B_FL=10, B_FR=11, B_HL=12, B_HR=13, B_SL=14, B_SR=15, NB=16;
 // which bones may share a triangle: parent/child neighbours in the skeleton (anything else is a seam that would tear)
@@ -315,7 +316,8 @@ function prepGlb(key, gltf){
     const map = mesh.material.map; if (map){ map.encoding = THREE.sRGBEncoding; map.anisotropy = 4; }
     if (c && c.blade) (Array.isArray(c.blade) ? c.blade : [c.blade]).forEach(s => bladeToHand(mesh, s.side || 'Right', Object.assign({a:[0,0,0], b:[0,1,0]}, s)));
     if (c && c.capeArms){ detachFromArm(mesh, 'Left', c.capeArms, true); detachFromArm(mesh, 'Right', c.capeArms, true); } if (c && c.staff) completeWeapon(mesh, 'Right'); if (c && c.detachL) detachFromArm(mesh, 'Left', c.detachL); if (c && c.detachR) detachFromArm(mesh, 'Right', c.detachR);
-    GLB[key] = {mix:true, gltf, cfg:c, map, mat:new THREE.MeshToonMaterial({map, gradientMap:GRAD_SOFT, color:'#ffffff'})}; return; }
+    GLB[key] = {mix:true, gltf, cfg:c, map, mat:new THREE.MeshToonMaterial({map, gradientMap:GRAD_SOFT, color:'#ffffff'})};
+    if (key === 'wukongx'){ const m2 = new THREE.TextureLoader().load(window.WK_BLACK||'img/wk_black.jpg'); m2.flipY = false; m2.encoding = THREE.sRGBEncoding; m2.anisotropy = 4; GLB.wukong = {mix:true, gltf, cfg:GLB_CFG.wukong, map:m2, mat:new THREE.MeshToonMaterial({map:m2, gradientMap:GRAD_SOFT, color:'#ffffff'})}; } return; }
   const g = mesh.geometry.clone(); g.applyMatrix4(mesh.matrixWorld); if (c.cx) g.translate(-c.cx, 0, 0); for (const k of Object.keys(g.attributes)) if (!['position','normal','uv'].includes(k)) g.deleteAttribute(k);
   if (!g.attributes.normal) g.computeVertexNormals(); if (fixInsideOut(g)) console.log('flipped', key);
   skinGeometry(g, c); g.computeBoundingSphere();
@@ -325,7 +327,7 @@ function prepGlb(key, gltf){
 // static props / creatures: one merged geometry + toon material, feet at y=0, facing +z, height 1
 const PROP = {};
 function prepProp(key, gltf){ let mesh = null; gltf.scene.updateMatrixWorld(true); gltf.scene.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
-  const g = mesh.geometry.clone(); g.applyMatrix4(mesh.matrixWorld); for (const k of Object.keys(g.attributes)) if (!['position','normal','uv'].includes(k)) g.deleteAttribute(k); if (!g.attributes.normal) g.computeVertexNormals(); if (fixInsideOut(g)) console.log('flipped', key); g.computeBoundingBox(); g.computeBoundingSphere();
+  const g = mesh.geometry.clone(); g.applyMatrix4(mesh.matrixWorld); for (const k of Object.keys(g.attributes)) if (!['position','normal','uv'].includes(k)) g.deleteAttribute(k); if (!g.attributes.normal) g.computeVertexNormals(); if (fixInsideOut(g)) console.log('flipped', key); g.computeBoundingBox(); g.computeBoundingSphere(); if (mesh.geometry.attributes._dr) g.setAttribute('_dr',mesh.geometry.attributes._dr);
   const map = mesh.material.map; if (map){ map.encoding = THREE.sRGBEncoding; map.anisotropy = 4; } const lg = mesh.geometry.attributes._cloth;
   PROP[key] = {geo:g, map, mat:new THREE.MeshToonMaterial({map, gradientMap:GRAD_SOFT, color:'#ffffff'}), box:g.boundingBox, leg:lg}; }
 function prepPuppet(key, gltf){ let mesh = null; gltf.scene.traverse(o => { if (o.isSkinnedMesh && !mesh) mesh = o; }); const map = mesh.material.map; map.encoding = THREE.sRGBEncoding; map.anisotropy = 4; GLB[key] = {gltf, cfg:{s:1}, map, mat:new THREE.MeshToonMaterial({map, gradientMap:GRAD_SOFT, color:'#ffffff'}), pmat: key === 'centihead' ? () => glossy(map) : null}; }

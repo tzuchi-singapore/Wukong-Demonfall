@@ -47,8 +47,7 @@ function sashLash(b, yaw, L=11, dmg=12, col=LOTUS){ const from = b.at(.4,0,1.2),
 function geyser(q, r=1.4, dmg=12, col=WATER){ const m = new THREE.Mesh(new THREE.CylinderGeometry(r*.7,r,6,24,1,true), energyMat(col,{rep:[2,2],sp:[0,-.12],b:2})); m.frustumCulled = false; let hit = 0; SFX.boom(); quake(q,{k:.5,life:220,heat:col,amp2:0});
   for (let i=0;i<18;i++) FX.spawn(gp(q,.3).add(rv(r*.6)),{k:2,c:'#e8f8ff',a:.6,s:.5,s1:1.4,v:V3(rnd(-.08,.08),rnd(.25,.45),rnd(-.08,.08)),g:.012,life:36});
   fx(m, 40, (t,k,o) => { const u = Math.min(1,t/6); o.scale.set(1,Math.max(.01,u*(1-Math.max(0,(t-26)/14))),1); o.position.set(q.x,3*o.scale.y,q.z); o.material.uniforms.t.value = t; o.material.uniforms.a.value = 1-Math.max(0,(t-26)/14); if (!hit && t > 3 && flat(P.pos,q) < r && P.y < 5) hit = P.hurt(dmg,{from:q.clone(),launch:1}) || P.iv > 0; }); }
-// the dragon's body bends through the air like a ribbon of water
-const DRAGON_FN = 'vec3 bend(vec3 p){ float b=1.-smoothstep(.05,.45,p.z); vec3 o=p; o.x+=sin(uT-p.z*7.)*.09*b+uS*p.z*p.z*.6; o.y+=sin(uT*.8-p.z*6.)*.05*b+uK*smoothstep(.3,.0,p.y)*.1*b; return o; }';
+const mist = (p, n, r) => { for (let i=0;i<n;i++) FX.spawn(p.clone().add(rv(r)),{k:2,c:'#e8f8ff',a:.6,s:.6,s1:1.6,v:rv(.12),life:40}); };
 
 // ================= Nezha =================
 class Nezha extends Armed {
@@ -184,10 +183,10 @@ class Aolie extends Armed {
   constructor(){ super('aolie','aolie',1.55,'#8ad8ff','#f0fbff'); this.equip('sword','asword',{len:1.15,grip:.15}); this.gear('sword'); this.spd = .1; this.keep = 3; this.ult = 1; this.pmax = this.poise = 200; }
   rad(){ return .9; }
   tick(dt){ super.tick(dt); if (!this.dead && Math.random() < .4*dt) FX.spawn(this.at(rnd(-.8,.8),rnd(-.8,.8),rnd(.1,.4)),{k:2,c:'#e8f8ff',a:.3,s:.5,s1:1.2,v:V3(rnd(-.02,.02),.01,rnd(-.02,.02)),life:30});
-    const D = this.D2; if (D && D.visible){ const u = D.u; u.uT.value += dt*.16; u.uS.value += ((this.dS||0)-u.uS.value)*Math.min(1,.08*dt); } }
-  // the true form: a white dragon in the air; the prince is gone while it flies
-  dragonForm(on){ if (on){ if (!this.D2){ const u = {uT:{value:0}, uS:{value:0}, uK:{value:0}}, g = bendProp('wdragon',u,DRAGON_FN); if (!g) return false; g.u = u; g.scale.setScalar(7.5); scene.add(g); this.D2 = g; } this.D2.visible = true; this.F.visible = false; this.trail.L.length = 0; } else if (this.D2){ this.D2.visible = false; this.F.visible = true; } this.drag = on; const c = this.core(); inkFrames(c); burst(c,WATER,40,.4); for (let i=0;i<24;i++) FX.spawn(c.clone().add(rv(1.4)),{k:2,c:'#e8f8ff',a:.6,s:.6,s1:1.6,v:rv(.12),life:40}); SFX.boom(); SFX.roar(1.3); return true; }
-  dragonAt(p, yaw, h){ const D = this.D2; if (!D) return; D.position.set(p.x, h, p.z); D.rotation.y = yaw; }
+    if (this.D2) this.D2.tick(dt); }
+  // the true form: the prince is gone while the dragon flies
+  dragonForm(on){ if (on){ if (!this.D2) this.D2 = new Dragon(); if (!this.D2.ok) return false; this.F.visible = false; this.trail.L.length = 0; } else if (this.D2){ this.D2.show(false); this.F.visible = true; } this.drag = on; const c = this.core(); inkFrames(c); if (!on){ burst(c,WATER,40,.4); mist(c,24,1.4); SFX.boom(); } return true; }
+  core(){ return this.drag && this.D2 ? V3(this.D2.p.x, clamp(this.D2.p.y,1.4,9), this.D2.p.z) : super.core(); }
   think(){ const f = this.hp/this.maxhp; if (this.ult === 1 && f < .62){ this.ult = 2; this.phase = 2; return this.m_dragon(); } if (this.ult === 2 && f < .3){ this.ult = 3; return this.m_tide(); }
     const m = this.pick([['combo',2.6,0,4.2,50],['lunge',2,2.5,12,180],['wave',1.8,3,30,240],['geyser',1.6,2,30,320],['frost',1.4,0,30,380],['step',1.6,0,4,260]]); if (m) this['m_'+m](); else this.cool = 6; }
   // quick cuts, the last one sends water out
@@ -202,24 +201,39 @@ class Aolie extends Armed {
   m_frost(){ this.act('frost','yCast',(b,a,dt) => { if (a.in(0,40)) b.face(.08*dt); if (a.at(20)) SFX.charge(); if (a.at(48)){ SFX.freeze(); const y = angTo(b.pos,P.pos); shockRing(b.pos.clone(),9,8,{sp:.22,col:FROST}); for (let j=0;j<8;j++) after(j*3, () => { const q = b.pos.clone().add(V3(Math.sin(y),0,Math.cos(y)).multiplyScalar(1.6+j*1.7)); keepIn(q); spikes(q,2,1.4); burst(gp(q,.5),FROST,8,.2); if (flat(P.pos,q) < 1.1 && P.y < 1.4) P.hurt(10,{from:q}); }); } },{rest:24}); }
   // he steps through a mist and appears at Wukong's side
   m_step(){ this.act('step','pLunge',(b,a,dt) => { if (a.at(1)){ for (let i=0;i<20;i++) FX.spawn(b.core().add(rv(1.2)),{k:2,c:'#e8f8ff',a:.6,s:.5,s1:1.3,v:rv(.06),life:24}); SFX.dodge(); const y = P.yaw+Math.PI*.5*(Math.random()<.5?1:-1), q = V3(P.pos.x+Math.sin(y)*2.6,0,P.pos.z+Math.cos(y)*2.6); keepIn(q,PLAY_R-1); b.pos.copy(q); b.yaw = angTo(b.pos,P.pos); warnL(b.at(.3),b.yaw,4,1.2,10,'#ff3a1a'); } if (a.in(1,12)) b.face(.1*dt); if (a.in(10,16)){ b.tw = 5; b.toward(.25*dt,1); } if (a.at(13)){ SFX.swing(1.6); b.strike(3.6,.7,11,{kb:.3}); slashFly(b.at(1),b.yaw,9,WATER); } },{dur:46,rest:20}); }
-  // 白龙真身: the white dragon circles the stream and dives through it three times, breathing frost
-  m_dragon(){ this.inv = 1; skillName('白龙真身','The White Dragon\'s True Form',WATER); this.act('dragon','raise',(b,a,dt) => {
-      if (a.at(1)){ G.lockP = 70; PP.gloomTo = .35; SFX.charge(); const y0 = angTo(b.pos,P.pos); cine(80,(t) => { const u = ss(0,70,t), y = y0+lerp(.8,.2,u); return {p:V3(b.pos.x+Math.sin(y)*lerp(5,13,u),lerp(1.6,5,u),b.pos.z+Math.cos(y)*lerp(5,13,u)), l:V3(b.pos.x,lerp(2.2,6,u),b.pos.z), fov:lerp(50,66,u)}; }); seal(b.pos,WATER,2.8,80); }
-      if (a.in(1,30)){ b.lift = lerp(b.lift||0,1.2,.05*dt); if (Math.random() < .8) FX.spawn(b.core().add(rv(1)),{k:2,c:'#e8f8ff',a:.5,s:.5,s1:1.4,v:V3(0,.05,0),life:30}); }
-      if (a.at(30)){ b.dragonForm(true); a.an = Math.atan2(b.pos.x,b.pos.z); b.lift = 0; }
-      if (a.in(30,110)){ a.an += .017*dt; const r = 11, h = lerp(2,8,ss(30,70,a.t)); a.rp = V3(Math.sin(a.an)*r,0,Math.cos(a.an)*r); b.dragonAt(a.rp, a.an+Math.PI/2, h); b.dS = .25; b.pos.copy(a.rp); keepIn(b.pos,PLAY_R-1); if (Math.random() < .5) FX.spawn(V3(a.rp.x,h+1,a.rp.z).add(rv(2.5)),{k:2,c:'#e8f8ff',a:.4,s:.6,s1:1.6,v:V3(0,-.02,0),life:30}); }
-      if (a.at(100)) toast('KEEP OUT OF ITS PATH','#8ad8ff');
-      for (let i=0;i<3;i++){ const T = 110+i*92;
-        if (a.at(T)){ const y = angTo(V3(),P.pos)+(i-1)*.6+Math.PI/2*(i%2?1:-1), q = P.pos.clone().setY(0); a.ly = angTo(V3(q.x-Math.sin(y)*20,0,q.z-Math.cos(y)*20),q); a.ls = V3(q.x-Math.sin(a.ly)*20,0,q.z-Math.cos(a.ly)*20); warnL(a.ls,a.ly,40,3.4,44,'#ff3a1a'); SFX.roar(1.3); a.hit = 0; }
-        if (a.in(T,T+44)){ const u = ss(T,T+44,a.t); b.dragonAt(a.ls.clone().addScaledVector(V3(Math.sin(a.ly),0,Math.cos(a.ly)),-6*(1-u)), a.ly, lerp(8,3,u)); b.dS = 0; }
-        if (a.in(T+44,T+72)){ const u = (a.t-T-44)/28, p = a.ls.clone().addScaledVector(V3(Math.sin(a.ly),0,Math.cos(a.ly)),u*40); b.dragonAt(p,a.ly,lerp(1.2,2.4,Math.abs(u-.5)*2)); b.pos.copy(p); keepIn(b.pos,PLAY_R-1); if ((a.q=(a.q||0)+dt) > 3){ a.q = 0; shake(.1); for (let j=0;j<3;j++) FX.spawn(p.clone().add(V3(rnd(-3,3),rnd(.2,2),rnd(-3,3))),{k:2,c:'#e8f8ff',a:.6,s:.6,s1:1.6,v:V3(rnd(-.15,.15),.06,rnd(-.15,.15)),life:30}); if (Math.random() < .5) spikes(p.clone().add(V3(rnd(-2,2),0,rnd(-2,2))),2,1); }
-          const rx = P.pos.x-a.ls.x, rz = P.pos.z-a.ls.z, f = rx*Math.sin(a.ly)+rz*Math.cos(a.ly), sd = Math.abs(rx*Math.cos(a.ly)-rz*Math.sin(a.ly)); if (!a.hit && Math.abs(f-u*40) < 2.6 && sd < 1.8 && P.y < 2.4) a.hit = P.hurt(16,{from:p.clone(),launch:1}) || P.iv > 0 ? 1 : 0; if (a.at(T+58)) noise(.8,500,.5,.5,'bandpass',140); }
-        if (a.in(T+72,T+92)){ const u = ss(T+72,T+92,a.t), p = a.ls.clone().addScaledVector(V3(Math.sin(a.ly),0,Math.cos(a.ly)),40+u*6); b.dragonAt(p,a.ly,lerp(2.4,8,u)); b.dS = .25; } }
-      // it dives once more, straight down, and is the prince again
-      if (a.at(386)){ const q = P.pos.clone().setY(0).add(V3(rnd(-4,4),0,rnd(-4,4))); keepIn(q,PLAY_R-3); a.e = q; warnC(q,3.2,24,'#ff3a1a'); }
-      if (a.in(386,410)){ const u = ss(386,410,a.t); b.dragonAt(a.e,b.D2.rotation.y,lerp(8,0,u*u)); }
-      if (a.at(410)){ b.dragonForm(false); b.pos.copy(a.e); b.lift = 0; geyser(a.e,3,16); shockRing(a.e,10,9,{sp:.22,col:WATER}); PP.gloomTo = 0; }
-      if (a.at(440)){ b.inv = 0; b.a = null; b.stagger(180); } },{dur:450}); }
+  // 白龙真身: he sinks into the stream and the dragon breaks out of it; it climbs, roars, dives through the field, breathes frost, and goes back into the water
+  m_dragon(){ this.inv = 1; skillName('白龙真身','The White Dragon\'s True Form',WATER); const E = 624; this.act('dragon','raise',(b,a,dt) => { const D = b.D2 || (b.D2 = new Dragon()), fw = (y) => V3(Math.sin(y),0,Math.cos(y));
+      if (a.at(1)){ G.lockP = 200; PP.gloomTo = .35; SFX.charge(); a.c = b.pos.clone().setY(0); const y0 = angTo(b.pos,P.pos); a.y0 = y0; cine(204,(t) => { const u = ss(0,46,t), y = y0+lerp(.75,-.1,ss(0,190,t)), r = lerp(5,17,u), h = b.D2 && b.drag ? b.D2.P[1] : V3(a.c.x,1.8,a.c.z); return {p:V3(a.c.x+Math.sin(y)*r,lerp(1.6,2.6,u),a.c.z+Math.cos(y)*r), l:V3(lerp(a.c.x,h.x,.6),Math.max(1.5,h.y*.72),lerp(a.c.z,h.z,.6)), fov:lerp(50,64,u)}; }); seal(b.pos,WATER,3.4,60); }
+      if (a.in(1,34)){ b.lift = lerp(b.lift||0,1.1,.06*dt); if (Math.random() < .9) FX.spawn(b.core().add(rv(1)),{k:2,c:'#e8f8ff',a:.5,s:.5,s1:1.4,v:V3(0,.05,0),life:30}); const an = a.t*.32; FX.spawn(V3(b.pos.x+Math.cos(an)*2,.3+a.t*.05,b.pos.z+Math.sin(an)*2),{k:1,c:WATER,b:2.6,s:.12,v:V3(-Math.sin(an)*.1,.04,Math.cos(an)*.1),life:18}); }
+      // out of the stream, winding up round the place where he stood
+      if (a.at(34)){ if (!b.dragonForm(true)){ b.inv = 0; b.a = null; return; } b.lift = 0; const c = a.c, k = [V3(c.x,-9,c.z),V3(c.x,-2,c.z)]; for (let i=0;i<=9;i++){ const an = a.y0+.6+i*.95, r = lerp(1.2,6.2,ss(0,6,i)); k.push(V3(c.x+Math.sin(an)*r, lerp(1.5,8.6,i/9), c.z+Math.cos(an)*r)); } a.path = new THREE.CatmullRomCurve3(k,false,'centripetal'); b.D2.place(k[0],V3(0,1,0)); b.D2.wave = .22; b.D2.look = null; b.D2.jawT = .1; b.D2.legT = 1; b.D2.claw = 0; geyser(c,3.2,16); quake(c,{k:1.3,life:420,heat:WATER}); whiteOut(.4); SFX.boom(); a.from = 0; }
+      if (a.in(34,150)) D.fly(a.path.getPointAt(Math.min(1,ss(30,152,a.t)*.97+.03*(a.t-34)/116)));
+      if (a.in(36,120) && Math.random() < .8) FX.spawn(D.P[4+(Math.random()*20|0)].clone().add(rv(1)),{k:Math.random()<.5?2:0,c:'#dff6ff',a:.5,b:1.4,s:.3,s1:.7,v:V3(0,-.05,0),g:.004,life:30});
+      if (a.at(128)){ D.look = P.pos.clone().setY(1.2); D.jawT = .5; }
+      if (a.in(128,206)) D.look = P.pos.clone().setY(1.2);
+      if (a.at(150)){ D.jawT = -.12; D.claw = .8; D.legT = .1; SFX.roar(1.3); after(5, () => SFX.roar(.7)); shake(1); PP.chroma = 1.2; const m = D.mouth(); for (let i=0;i<3;i++) after(i*7, () => airRing(D.mouth(),1.5+i*.4)); mist(m,16,1.2); wave(a.c,.5,.4,20); toast('KEEP OUT OF ITS PATH','#8ad8ff'); }
+      if (a.in(150,196)){ a.hv = (a.hv||D.p.clone()); const w = a.t-150; D.fly(a.hv.clone().add(D.dir.clone().setY(0).multiplyScalar(w*.045)).add(V3(0,Math.sin(w*.08)*.35,0))); D.wave = lerp(D.wave,.75,.04*dt); }
+      // three dives (the frost breath comes before the last)
+      const DV = [196,304,524]; for (let i=0;i<3;i++){ const T = DV[i];
+        if (a.at(T)){ D.look = null; D.jawT = .3; D.claw = 0; D.legT = .8; const h = D.p.clone(), q = P.pos.clone().setY(0), y = Math.atan2(q.x-h.x,q.z-h.z), f = fw(y); let s = q.clone().addScaledVector(f,-15), e = q.clone().addScaledVector(f,17); a.ly = y; const sd = fw(y+Math.PI/2).multiplyScalar(i%2?5:-5), d0 = D.dir.clone(); if (d0.y < -.2) d0.y = -.2; a.path = new THREE.CatmullRomCurve3([h, h.clone().addScaledVector(d0,5).setY(Math.max(6,h.y+.6)), s.clone().addScaledVector(f,-9).add(sd).setY(9.5), s.clone().addScaledVector(f,-3).add(sd.clone().multiplyScalar(.35)).setY(7.4), s.clone().setY(4.2), q.clone().addScaledVector(f,-7).setY(1.75), q.clone().setY(1.35), q.clone().addScaledVector(f,8).setY(1.7), e.clone().setY(5), e.clone().addScaledVector(f,6).setY(8.6)],false,'centripetal');
+          a.L = a.path.getLength(); let bu = 0, bd = 1e9; for (let u=0;u<=1;u+=.01){ const p = a.path.getPointAt(u), d = p.distanceTo(s.clone().setY(4.2)); if (d < bd){ bd = d; bu = u; } } a.us = bu; a.hit = 0; warnL(s,y,32,2.1,52,'#ff3a1a'); }
+        if (a.in(T,T+100)){ const t = a.t-T, u = t < 50 ? a.us*(.25*t/50+.75*(t/50)**1.7) : a.us+(1-a.us)*(t < 80 ? .8*(t-50)/30 : .8+.2*(1-(1-(t-80)/20)**1.6)); D.fly(a.path.getPointAt(clamp(u,0,1))); D.wave = lerp(D.wave, t > 40 && t < 82 ? .3 : .7, .08*dt);
+          if (a.at(T+34)){ SFX.roar(1.25); D.jawT = -.05; D.claw = 1; } if (a.at(T+82)){ D.claw = 0; D.jawT = .32; }
+          if (t > 50 && t < 96){ const p = D.p; if (p.y < 4 && (a.q=(a.q||0)+dt) > 2.4){ a.q = 0; shake(.24); const g = gp(p,.2); for (let j=0;j<4;j++) FX.spawn(g.clone().add(V3(rnd(-1.6,1.6),0,rnd(-1.6,1.6))),{k:2,c:'#e8f8ff',a:.6,s:.7,s1:2,v:V3(rnd(-.16,.16),rnd(.05,.16),rnd(-.16,.16)),life:32}); cracks(gp(p),{n:2,L:1.8,w:.13,life:260,heat:WATER}); if (Math.random() < .6) spikes(p.clone().setY(0).add(rv(1.8).setY(0)),2,1); }
+            if (!a.hit && D.near(P.pos,P.y) < 1.45) a.hit = P.hurt(16,{from:P.pos.clone().addScaledVector(fw(a.ly),-1),launch:1}) || P.iv > 0 ? 1 : 0; } if (a.at(T+52)) noise(1,420,.5,.6,'bandpass',130); } }
+      // it rears up over the field and breathes winter
+      const BT = 404; if (a.at(BT)){ const h = D.p.clone(), y = Math.atan2(h.x-P.pos.x,h.z-P.pos.z), s = fw(y+1.1), k = P.pos.clone().setY(0).addScaledVector(fw(y),9.5); keepIn(k,PLAY_R+1); D.jawT = .4; a.path = new THREE.CatmullRomCurve3([h, h.clone().addScaledVector(D.dir,5).setY(9.5), k.clone().addScaledVector(fw(y),9).addScaledVector(s,7).setY(8), k.clone().addScaledVector(fw(y),5).addScaledVector(s,1).setY(3.4), k.clone().addScaledVector(fw(y),2).setY(3.2), k.clone().setY(5.6), k.clone().addScaledVector(fw(y),-.6).setY(6.6)],false,'centripetal'); a.bq = P.pos.clone().setY(0); toast('THE BREATH FOLLOWS YOU: KEEP MOVING','#d8f6ff'); }
+      if (a.in(BT,BT+44)){ D.fly(a.path.getPointAt(ss(-6,44,a.t-BT)*.985+.015*Math.min(1,(a.t-BT)/44))); D.wave = .5; if (a.t > BT+22) D.look = P.pos.clone().setY(1); }
+      if (a.at(BT+44)){ a.hv = D.p.clone(); SFX.charge(); D.claw = .7; D.legT = .15; warnC(a.bq,1.9,16,'#ff3a1a',() => a.bq); }
+      if (a.in(BT+44,BT+116)){ const w = a.t-BT-44; D.fly(a.hv.clone().add(V3(Math.sin(w*.05)*.7,Math.sin(w*.09)*.3+Math.min(1,w/70),Math.cos(w*.045)*.4))); const to = P.pos.clone().setY(0).sub(a.bq), l = to.length(); if (l > .01) a.bq.addScaledVector(to, Math.min(1,.088*dt/l)); D.look = a.bq.clone().setY(.6);
+        if (w > 14 && w < 66){ D.jawT = -.12+Math.sin(w)*.03; if (!a.br){ a.br = 1; SFX.freeze(); SFX.beam && SFX.beam(); beam(() => D.mouth(), () => gp(a.bq,.3), '#a8ecff', .5, 52); noise(1.1,900,.4,.35,'bandpass',2600); } const m = D.mouth(), g = gp(a.bq,.2), d = g.clone().sub(m); for (let j=0;j<4;j++){ const v = d.clone().multiplyScalar(1/16).add(rv(.09)); FX.spawn(m.clone().add(rv(.2)),{k:j%2?2:1,c:j%2?'#e8f8ff':'#8fe2ff',a:.55,b:j%2?1:2.6,s:j%2?.3:.1,s1:j%2?1.7:.05,v,life:17}); } FX.spawn(g.clone().add(rv(1.3).setY(.2)),{k:2,c:'#e8f8ff',a:.6,s:.7,s1:2.1,v:V3(rnd(-.12,.12),.05,rnd(-.12,.12)),life:34}); shake(.12); if ((a.sp=(a.sp||0)+dt) > 5){ a.sp = 0; spikes(a.bq.clone().add(rv(1).setY(0)),2,1.1); ring(g,FROST,2.2,16); } a.bh = (a.bh||0)-dt; if (a.bh <= 0 && flat(P.pos,a.bq) < 1.55 && P.y < 1.6 && P.hurt(8,{from:a.bq.clone(),kb:.1})) a.bh = 22; }
+        if (a.at(BT+112)){ D.jawT = .34; D.claw = 0; } }
+      // up, over, and straight down into the stream; the prince stands where it went in
+      if (a.at(E)){ const h = D.p.clone(), q = P.pos.clone().setY(0).multiplyScalar(.45); a.e = q; D.look = null; D.legT = 1; a.path = new THREE.CatmullRomCurve3([h, h.clone().addScaledVector(D.dir,4).setY(h.y+3), q.clone().addScaledVector(h.clone().sub(q).setY(0).normalize(),5).setY(14.5), q.clone().setY(14), q.clone().setY(6), q.clone().setY(-1), q.clone().setY(-16)],false,'centripetal'); warnC(q,3.4,48,'#ff3a1a'); cine(98,(t) => ({p:V3(q.x+Math.sin(a.ly+2.2)*13,2.4,q.z+Math.cos(a.ly+2.2)*13), l:V3(lerp(D.p.x,q.x,.45),clamp(lerp(D.p.y,3,.35),2,10),lerp(D.p.z,q.z,.45)), fov:68, snap:t<2})); G.lockP = 40; }
+      if (a.in(E,E+80)){ const t = (a.t-E)/80, u = .62*t+.38*t*t*t; D.fly(a.path.getPointAt(Math.min(1,u))); D.wave = .3; if (!a.in2 && D.p.y < .6){ a.in2 = 1; geyser(a.e,2.6,16); quake(a.e,{k:1,life:420,heat:WATER}); shockRing(a.e,11,9,{sp:.2,col:WATER}); } if (a.in2 && Math.random() < .8) FX.spawn(gp(a.e,.3).add(rv(1.4).setY(0)),{k:2,c:'#e8f8ff',a:.6,s:.6,s1:1.7,v:V3(rnd(-.1,.1),rnd(.1,.26),rnd(-.1,.1)),g:.006,life:36}); }
+      if (a.at(E+80)){ b.pos.copy(a.e); b.dragonForm(false); b.lift = 0; b.play('bRoar'); b.ct = 30; geyser(a.e,3,0); PP.gloomTo = 0; }
+      if (b.drag && D && a.t < E+80){ b.pos.set(D.p.x,0,D.p.z); keepIn(b.pos,PLAY_R-1); }
+      if (a.at(E+110)){ b.inv = 0; b.a = null; b.stagger(180); } },{dur:E+120}); }
   // 龙吟·沧海: the dragon's cry; the sea comes up the stream in rings, and columns of water chase Wukong
   m_tide(){ this.inv = 1; skillName('龙吟·沧海','The Dragon Cries, the Sea Answers',WATER); this.act('tide','bRoar',(b,a,dt) => {
       if (a.at(1)){ G.lockP = 60; PP.gloomTo = .45; SFX.charge(); b.pos.multiplyScalar(.15); cine(70,(t) => ({p:b.at(4.4,1.4,lerp(1.4,2.6,t/70)), l:b.core(), fov:54})); }
@@ -233,5 +247,5 @@ class Aolie extends Armed {
       if (a.at(340)){ b.inv = 0; b.a = null; b.stagger(200); } },{dur:350}); }
   onStop(){ PP.gloomTo = 0; this.inv = 0; if (this.drag) this.dragonForm(false); this.lift = 0; }
   // he does not fall: he bows his head and the stream goes quiet
-  drop(){ if (this.D2){ scene.remove(this.D2); this.D2.free(); } super.drop(); } }
+  drop(){ if (this.D2) this.D2.free(); super.drop(); } }
 Object.assign(MAKE, { nezha:() => new Nezha(), lijing:() => new LiJing(), aolie:() => new Aolie() });
