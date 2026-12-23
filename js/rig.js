@@ -431,7 +431,7 @@ function mixRig(key){ const G0 = GLB[key], c = G0.cfg; let J0m = null;
   if (G0.tip && G0.tip.len*s > .5){ J.wTip = anc(WH, G0.tip.p); J.wLen = G0.tip.len;
     root.updateMatrixWorld(true); const hp = wp(WH), tp = J.wTip.getWorldPosition(V3()).applyMatrix4(scInv); J.blade0 = tp.sub(hp).normalize(); if (G0.edge){ J.edgeL = G0.edge; } if (G0.edge) J.edge0 = G0.edge.clone().applyQuaternion(wq(WH)).normalize(); } else { J.wTip = anc(WH, V3(0, .12/s, 0)); J.fist = true; }
   // where a handle sits in each closed hand (model space, left side; the right is its mirror image)
-  if (c.palm) for (const [side,k] of [['Left','palmL'],['Right','palmR']]){ const i = bones.indexOf(B[side+'Hand']), p = V3(side === 'Left' ? c.palm[0] : (c.cx !== undefined ? 2*c.cx : .004)-c.palm[0], c.palm[1], c.palm[2]); J[k] = p.applyMatrix4(sm.bindMatrix).applyMatrix4(sm.skeleton.boneInverses[i]); }
+  if (c.palm) for (const [side,k] of [['Left','palmL'],['Right','palmR']]){ const i = bones.indexOf(B[side+'Hand']), p = side === 'Right' && c.palmR ? V3(...c.palmR) : V3(side === 'Left' ? c.palm[0] : (c.cx !== undefined ? 2*c.cx : .004)-c.palm[0], c.palm[1], c.palm[2]); J[k] = p.applyMatrix4(sm.bindMatrix).applyMatrix4(sm.skeleton.boneInverses[i]); }
   J.sync(); return J; }
 function glbRig(key){
   if (GLB[key].mix) return mixRig(key);
