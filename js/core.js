@@ -200,11 +200,11 @@ function sub(c, k, delay, dur){ const L = typeof LINES !== 'undefined' && LINES[
 function subOff(){ SUBT.forEach(clearTimeout); SUBT.length = 0; clearTimeout(sub.t); const e = document.getElementById('sub'); e && e.classList.remove('on'); }
 // music goes through the mixer too: iPhones ignore the volume of an <audio> tag, but obey a gain node
 const TRACKS = [{n:'齐天大圣归来', f:'music/qitian.mp4', g:.95}, {n:'Original theme', f:'bgm.mp4', g:.63}];
-const BGM = (() => { const a = new Audio(); a.loop = true; a.preload = 'none'; a.setAttribute('playsinline',''); let gain = null, want = false, cur = -1;
+const BGM = (() => { const a = new Audio(); a.loop = true; a.preload = 'none'; a.setAttribute('playsinline',''); let gain = null, want = false, cur = -1, dk = 1; // dk: how far the music is turned down while they talk
   const T = () => TRACKS[OPT.track] || TRACKS[0];
   const wire = () => { const C = ac(); if (gain || !C) return; try { const n = C.createMediaElementSource(a); gain = C.createGain(); n.connect(gain); gain.connect(C.destination); } catch(e){ gain = null; } };
-  const vol = () => { const v = T().g*OPT.mus*OPT.mus; if (gain){ a.volume = 1; gain.gain.setTargetAtTime(v, AU.ctx.currentTime, .03); } else a.volume = v; };
+  const vol = (tc=.03) => { const v = T().g*OPT.mus*OPT.mus*dk; if (gain){ a.volume = 1; gain.gain.setTargetAtTime(v, AU.ctx.currentTime, tc); } else a.volume = v; };
   const sync = () => { if (cur !== OPT.track){ cur = OPT.track; a.src = T().f; } vol(); if (want && OPT.mus > 0 && !document.hidden){ wire(); vol(); a.play().catch(()=>{}); } else a.pause(); };
   document.addEventListener('visibilitychange', sync);
-  return { a, play(){ want = true; sync(); }, stop(){ want = false; sync(); }, on:() => want && !a.paused, name:() => T().n, sync, rate(r){ a.playbackRate = r; } }; })();
+  return { a, play(){ want = true; sync(); }, stop(){ want = false; sync(); }, on:() => want && !a.paused, name:() => T().n, sync, duck(on){ const k = on ? .16 : 1; if (k === dk) return; dk = k; vol(on ? .12 : .6); }, get ducked(){ return dk < 1; }, rate(r){ a.playbackRate = r; } }; })();
 const sfxVol = () => { if (AU.out) AU.out.gain.setTargetAtTime(.78*OPT.sfx*OPT.sfx, AU.ctx.currentTime, .02); };
