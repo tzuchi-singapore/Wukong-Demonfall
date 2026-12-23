@@ -150,8 +150,7 @@ function applyPoseLerp(J, P, k, spin){
 
 const GOLD='#e8b23a';
 const GLB_CFG = {
-  // one body for both forms: `wukong` wears the dark coat of paint, `wukongx` the gold one
-  wukong:  {s:2.05, cx:0, head:[.76,.215,.045], hipC:1, palm:[.268,.25,.06], fr:.05},
+  wukong:  {s:2.05, cx:-.002, head:[.75,.22,.045], hipC:1, palm:[.264,.226,.045], fr:.05},
   wukongx: {s:2.05, cx:0, head:[.76,.215,.045], hipC:1, palm:[.268,.25,.06], fr:.05},
   niu:     {s:2.35, neck:.50, sh:[.165,.445], hR:[-.36,.26], hL:[.35,.27], hip:.13, legX:.09, spR:.24, armR:.1, fanZ:-.12, region:[{xMax:-.3, side:-1}]},
   niux:    {lefty:1, s:2.05, neck:.46, sh:[.15,.46], hR:[-.37,.25], hL:[.32,.33], hip:.15, legX:.09, spR:.22, armR:.1, wpn:[{a:[.267,0,-.024], b:[.372,.92,-.04], r:.055, side:1}]},
@@ -316,8 +315,7 @@ function prepGlb(key, gltf){
     const map = mesh.material.map; if (map){ map.encoding = THREE.sRGBEncoding; map.anisotropy = 4; }
     if (c && c.blade) (Array.isArray(c.blade) ? c.blade : [c.blade]).forEach(s => bladeToHand(mesh, s.side || 'Right', Object.assign({a:[0,0,0], b:[0,1,0]}, s)));
     if (c && c.capeArms){ detachFromArm(mesh, 'Left', c.capeArms, true); detachFromArm(mesh, 'Right', c.capeArms, true); } if (c && c.staff) completeWeapon(mesh, 'Right'); if (c && c.detachL) detachFromArm(mesh, 'Left', c.detachL); if (c && c.detachR) detachFromArm(mesh, 'Right', c.detachR);
-    GLB[key] = {mix:true, gltf, cfg:c, map, mat:new THREE.MeshToonMaterial({map, gradientMap:GRAD_SOFT, color:'#ffffff'})};
-    if (key === 'wukongx'){ const m2 = new THREE.TextureLoader().load(window.WK_BLACK||'img/wk_black.jpg'); m2.flipY = false; m2.encoding = THREE.sRGBEncoding; m2.anisotropy = 4; GLB.wukong = {mix:true, gltf, cfg:GLB_CFG.wukong, map:m2, mat:new THREE.MeshToonMaterial({map:m2, gradientMap:GRAD_SOFT, color:'#ffffff'})}; } return; }
+    GLB[key] = {mix:true, gltf, cfg:c, map, mat:new THREE.MeshToonMaterial({map, gradientMap:GRAD_SOFT, color:'#ffffff'})}; return; }
   const g = mesh.geometry.clone(); g.applyMatrix4(mesh.matrixWorld); if (c.cx) g.translate(-c.cx, 0, 0); for (const k of Object.keys(g.attributes)) if (!['position','normal','uv'].includes(k)) g.deleteAttribute(k);
   if (!g.attributes.normal) g.computeVertexNormals(); if (fixInsideOut(g)) console.log('flipped', key);
   skinGeometry(g, c); g.computeBoundingSphere();
