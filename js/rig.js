@@ -152,8 +152,8 @@ const GOLD='#e8b23a';
 const GLB_CFG = {
   wukong:  {s:2.05, cx:-.002, head:[.75,.22,.045], hipC:1, palm:[.264,.226,.045], fr:.05},
   wukongx: {s:2.05, cx:0, head:[.76,.215,.045], hipC:1, palm:[.268,.25,.06], fr:.05},
-  niu:     {s:2.35, neck:.50, sh:[.165,.445], hR:[-.36,.26], hL:[.35,.27], hip:.13, legX:.09, spR:.24, armR:.1, fanZ:-.12, region:[{xMax:-.3, side:-1}]},
-  niux:    {lefty:1, s:2.05, neck:.46, sh:[.15,.46], hR:[-.37,.25], hL:[.32,.33], hip:.15, legX:.09, spR:.22, armR:.1, wpn:[{a:[.267,0,-.024], b:[.372,.92,-.04], r:.055, side:1}]},
+  niu:     {s:2.05, cx:0, head:[.83,.2,.04], hipC:1, palm:[.366,.288,.085], fr:.045},
+  niux:    {s:2.05, cx:0, head:[.84,.2,.04], hipC:1, palm:[.384,.265,.078], fr:.045},
   // rigged Tripo models
   erlang: {s:2.05, hipC:1, edge:1}, daoist: {s:2.05, hipC:1, edge:1},
   daoistx: {s:2.05, hipC:1},
@@ -166,7 +166,7 @@ const GLB_CFG = {
   huangpao:{s:2.05, cx:.064, head:[.74,.2,.05], fr:.045, hipC:1, palm:[.278,.29,-.03], neck:.53, sh:[.12,.48], hR:[-.15,.3], hL:[.28,.3], hip:.33, legX:.07, spR:.15, armR:.07, tip:[-.15,.3,.5]},
   liuer:{s:2.05, cx:-.033, head:[.76,.22,.05], fr:.045, hipC:1, palm:[.218,.37,.066], neck:.53, sh:[.12,.47], hR:[-.28,.37], hL:[.22,.37], hip:.3, legX:.07, spR:.15, armR:.07, tip:[-.28,.37,.5]},
 };
-const PROP_KEYS = ['ruyi','jgb','dhead','centiseg','bsword','bonehand','gskull','firespear','firecart','bafan','jian','hsword','pearl','zhuo','irod','rspear','rhino'], PUPPETS = ['hound','centihead'];
+const PROP_KEYS = ['ruyi','jgb','dhead','bullaxe','bullham','skullrock','centiseg','bsword','bonehand','gskull','firespear','firecart','bafan','jian','hsword','pearl','zhuo','irod','rspear','rhino'], PUPPETS = ['hound','centihead','gbeast'];
 const GLB = {}; // key -> {geo, map, cfg}
 const B_ROOT=0, B_HIPS=1, B_SPINE=2, B_HEAD=3, B_AL=4, B_AR=5, B_LL=6, B_LR=7, B_WL=8, B_WR=9, B_FL=10, B_FR=11, B_HL=12, B_HR=13, B_SL=14, B_SR=15, NB=16;
 // which bones may share a triangle: parent/child neighbours in the skeleton (anything else is a seam that would tear)
