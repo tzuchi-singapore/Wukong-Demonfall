@@ -183,7 +183,7 @@ for (const k in SFXS){ const synth = SFX[k]; SFX[k] = (...a) => { const L = SFXS
 function sfxLoad(){ return Promise.all(Object.values(SFXS).flat().map(n => smpLoad('audio/sfx/'+n+'.mp3'))); }
 // voices: one channel per character, so a new line cuts that character's last one; big lines wait for each other
 const VO = { map:null, ch:{}, cd:{}, busy:0,
-  async load(chs){ try { if (!VO.map) VO.map = await (await fetch('audio/vo.json?v=15')).json(); } catch(e){ return; } await Promise.all(chs.flatMap(c => Object.values(VO.map[c]||{}).map(f => smpLoad(`audio/vo/${c}/${f}.mp3`)))); },
+  async load(chs){ try { if (!VO.map) VO.map = await (await fetch('audio/vo.json?v=23')).json(); } catch(e){ return; } await Promise.all(chs.flatMap(c => Object.values(VO.map[c]||{}).map(f => smpLoad(`audio/vo/${c}/${f}.mp3`)))); },
   has(c, k){ return !!(VO.map && VO.map[c] && (VO.map[c][k] || Object.keys(VO.map[c]).some(x => x.startsWith(k) && /\d$/.test(x)))); },
   say(c, k, o={}){ const m = VO.map && VO.map[c]; if (!m || !AU.ctx) return 0; let keys = m[k] ? [k] : Object.keys(m).filter(x => x.startsWith(k) && /^\d+$/.test(x.slice(k.length))); if (!keys.length) return 0;
     if (o.chance !== undefined && Math.random() > o.chance) return 0; const now = performance.now(), ck = c+':'+(o.group||k); if (now < (VO.cd[ck]||0)) return 0;
