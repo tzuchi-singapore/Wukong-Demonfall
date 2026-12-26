@@ -409,6 +409,7 @@ function mixRig(key){ const G0 = GLB[key], c = G0.cfg; let J0m = null;
     for (const [side, lp, kp] of (LF ? [['Left', J.legR, J.shinR], ['Right', J.legL, J.shinL]] : [['Left', J.legL, J.shinL], ['Right', J.legR, J.shinR]])){ const Dl = e2q(mr(lp.rotation)), Dk = Dl.clone().multiply(aa(V3(1,0,0), kp.rotation.x));
       if (B[side + 'UpLeg']) D.set(B[side + 'UpLeg'], Dl); if (B[side + 'Leg']) D.set(B[side + 'Leg'], Dk); if (B[side + 'Foot']) D.set(B[side + 'Foot'], Dl); }
     if (FING.length) for (const f of FING){ const g = f.side === 'Left' ? J.gripL : J.gripR, Dh2 = D.get(f.H); let t = g < .9 ? Math.sin(NOW*.06+f.lag*9)*.05 : 0; f.bs.forEach((b,k) => { t += f.a[k]*(g < 0 ? g*.6 : g); D.set(b, Dh2.clone().multiply(aa(f.ax,t))); }); }
+    if (J.xt) J.xt(D, B, I); // tails, necks, ears and trunks that move by themselves
     W.clear(); for (const b of order){ const d = D.get(b) || D.get(b.parent) || I; if (!D.has(b)) D.set(b, d); const w = d.clone().multiply(bindW.get(b)); W.set(b, w);
       const pw = b === hips ? hipsParentW : W.get(b.parent); b.quaternion.copy(pw.clone().invert().multiply(w)); }
     if (J.g2 > .02 && J.wTip && !J.fist) twoHands(J.g2); };
