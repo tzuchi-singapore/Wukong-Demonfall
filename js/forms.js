@@ -3,7 +3,7 @@ const FQ = () => new THREE.Quaternion();
 // ---- a strand: tail, plume, scarf or whisker. Points carry their own speed, keep their spacing, and lean towards a rest shape ----
 class Strand { constructor(n, len, o={}){ this.n = n; this.seg = len/(n-1); this.o = o; this.p = Array.from({length:n},() => V3()); this.v = Array.from({length:n},() => V3()); this.on = 0; }
   // root: where it is tied; rest(i,u,out): where point i would like to be (world), or null for a free ribbon
-  tick(dt, root, rest){ const {p,v,n,seg,o} = this; if (!this.on || p[0].distanceToSquared(root) > 9){ this.on = 1; for (let i=0;i<n;i++){ if (rest) rest(i,i/(n-1),p[i]); else p[i].copy(root).add(_a.set(0,-i*seg,0)); v[i].set(0,0,0); } p[0].copy(root); }
+  tick(dt, root, rest){ const {p,v,n,seg,o} = this; if (!isFinite(root.x+root.y+root.z)) return; if (!this.on || !(p[0].distanceToSquared(root) <= 9) || !isFinite(p[n-1].x+p[n-1].y+p[n-1].z)){ this.on = 1; for (let i=0;i<n;i++){ if (rest) rest(i,i/(n-1),p[i]); else p[i].copy(root).add(_a.set(0,-i*seg,0)); v[i].set(0,0,0); } p[0].copy(root); }
     const h = Math.min(dt,1.6); if (h < .02) { this.p[0].copy(root); return; } const damp = Math.pow(o.damp||.9,h), g = o.g ?? .012;
     const q = this.q || (this.q = Array.from({length:n},() => V3())); for (let i=0;i<n;i++) q[i].copy(p[i]); p[0].copy(root);
     for (let i=1;i<n;i++){ const u = i/(n-1); v[i].multiplyScalar(damp); v[i].y -= g*h; if (o.wind){ v[i].x += Math.sin(NOW*.05+i*.55+(o.ph||0))*o.wind*u*h; v[i].z += Math.cos(NOW*.043+i*.5+(o.ph||0)*2)*o.wind*u*h; } p[i].addScaledVector(v[i],h); if (rest){ const k = lerp(o.k0||.5,o.k1||.06,Math.pow(u,.7)); rest(i,u,_a); p[i].lerp(_a, 1-Math.pow(1-k,h)); } }
