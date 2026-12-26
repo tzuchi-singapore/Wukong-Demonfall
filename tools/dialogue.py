@@ -29,12 +29,12 @@ T={
 NEW={
 'wolfscout':(('一只猴子，也敢独闯黑风山？狼群，饿了。','A monkey, alone, on Black Wind Mountain? The pack is hungry.'),('群狼夜猎',('群狼，夜猎！','The pack hunts tonight!'))),
 'baiyi':(('月色正好，在下正要作诗。客官，何必来扫兴呢？','Such a fine moon for verse. Traveller, why must you spoil it?'),('白花蛇影',('白花，蛇影！','Shadow of the white snake!'))),
-'lingxuzi':(('贫道踏北斗，三百余年。猴头，你敢走第一步吗？','I have walked the Dipper three hundred years. Do you dare take the first step, monkey?'),('七星剑阵',('七星，剑阵！','Seven Star Sword Array!'))),
+'lingxuzi':(('哼！贫道踏北斗，三百余年。猴头，你敢走第一步吗？','Hmph! I have walked the Dipper three hundred years. Do you dare take the first step, monkey?'),('七星剑阵',('七星，剑阵！','Seven Star Sword Array!'))),
 'ratsoldier':(('站、站住！把干粮交出来！不对，把命交出来！','St-stop! Hand over your lunch! I mean, your life!'),('鼠潮',('兄弟们，都给我上！','Get him, brothers!'))),
 'huxianfeng':(('黄风大王座下，虎先锋在此！猴头，留下命来！','Tiger Vanguard of the Yellow Wind King is here! Your life, monkey!'),('猛虎下山',('猛虎，下山！','The tiger comes down the mountain!'))),
 'bonesoldier':(('夫人的山，活人，止步。','This is the Lady\'s mountain. The living go no further.'),('万骨归来',('弟兄们，起来！','Rise, my brothers!'))),
 'toadguard':(('呱！黑水河，不许过！谁都不许过！','Croak! Nobody crosses the Black River! Nobody!'),('蛤蟆功',('呱！蛤蟆神功！','Croak! The Toad Style!'))),
-'tuolong':(('我舅舅是西海龙王。你嘛，是我的晚饭！','My uncle is the Dragon King of the West. You are my dinner!'),('黑河翻浪',('黑河，翻浪！','Black River, rise!'))),
+'tuolong':(('我舅舅，是西海龙王。至于你，是我的晚饭！','My uncle is the Dragon King of the West. You are my dinner!'),('黑河翻浪',('黑河，翻浪！','Black River, rise!'))),
 }
 # demons who already had first words and a battle cry
 OLD={'windpatrol':('大王叫我来巡山！呔！什么人？','群妖巡山','小的们，跟我上！'),'spidermaid':('咯咯咯……进了我的盘丝洞，可就别想走啦。','天罗地网','天罗地网！'),'nanshan':('吼！八百里隐雾山，留下买路钱！','隐雾阵','隐雾，起！'),'linggan':('通天河，是本王的地盘！猴子，你会水吗？','冰封通天河','通天河，冰封！'),'huangmei':('阿弥陀佛！见了黄眉老佛，还不下跪？','金铙','进我的，金铙来！'),'xiezi':('如来佛祖，都挨过我这一刺。你，又算什么？','倒马毒桩','倒马毒桩！'),'huangfeng':('我这神风一起，鬼神皆惊！','三昧神风','三昧，神风！'),'azurelion':('我一口，吞过十万天兵。你，不够塞牙缝。','吞天','给我，吞！'),'whiteelephant':('老象走一步，山矮一寸。猴子，让路。','象王真身','象王，真身！'),'jiutou':('我有九个头。孙悟空，你有几个头？','九首齐鸣','九首，齐鸣！'),'jiuling':('九灵元圣在此。小猴，跪下。','九狮同吼','九狮，同吼！'),'jiaomo':('七弟！当年七圣结义，你却跪着去取经！','翻江倒海','翻江，倒海！'),'jinjiao':('叫你一声，你敢答应吗？','天火燎原','天火，燎原！'),'yinjiao':('三座大山，压你如何？','三山压顶','三山，压顶！'),'jinchi':('好袈裟，借我看一晚！','火烧禅院','烧！都给我烧！')}
