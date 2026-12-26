@@ -122,18 +122,19 @@ function sod(J, key, obj, prop, x, f, z, r){ const S = J._sod || (J._sod = {}); 
   s.y += T*s.yd; s.yd += T*(x + k3*xd - s.y - k1*s.yd)/k2s; obj[prop] = s.y; }
 function applyPose(J, P, k, spin){
   if (!J.springy){ return applyPoseLerp(J, P, k, spin); }
-  const q = Math.min(1, k*2.2), A = 2.4 + q*5.5, B = 2 + q*4.5, Lg = 2.6 + q*5.5, H = 1.7 + q*3;
+  // a heavy weapon (J.heft 0..1) is slower to start and slower to stop: the arm that holds it lags, carries past, and drags the chest
+  const q = Math.min(1, k*2.2), hv = J.heft||0, A = 2.4 + q*5.5, AR = A*(1-.34*hv), B = (2 + q*4.5)*(1-.16*hv), Lg = 2.6 + q*5.5, H = 1.7 + q*3;
   const S = (n,o,p,v,f,z,r) => sod(J, n, o, p, v, f, z, r);
   S('bx', J.body.rotation,'x',P.bx, B,.55,0); S('oy', J.body.position,'y',P.oy, B,.6,0);
   if (spin !== undefined) J.body.rotation.y = spin; else { J.body.rotation.y = ((J.body.rotation.y + Math.PI) % (Math.PI*2) + Math.PI*2) % (Math.PI*2) - Math.PI; J.body.rotation.y += (P.bry - J.body.rotation.y)*k; }
   S('tx', J.torso.rotation,'x',P.tx, B,.5,0); S('ty', J.torso.rotation,'y',P.ty, B,.45,-.1); S('tz', J.torso.rotation,'z',P.tz, B,.5,0);
   S('hx', J.head.rotation,'x',P.hx, H,.4,0); S('hy', J.head.rotation,'y',P.hy, H,.4,0);
   S('lx', J.armL.rotation,'x',P.lx, A,.45,-.18); S('ly', J.armL.rotation,'y',P.ly, A,.5,0); S('lz', J.armL.rotation,'z',P.lz, A,.45,-.12);
-  S('rx', J.armR.rotation,'x',P.rx, A,.45,-.18); S('ry', J.armR.rotation,'y',P.ry, A,.5,0); S('rz', J.armR.rotation,'z',P.rz, A,.45,-.12);
+  S('rx', J.armR.rotation,'x',P.rx, AR,.45-.08*hv,-.18-.2*hv); S('ry', J.armR.rotation,'y',P.ry, AR,.5,0); S('rz', J.armR.rotation,'z',P.rz, AR,.45-.08*hv,-.12-.14*hv);
   S('gl', J.legL.rotation,'x',P.gl, Lg,.6,0); S('gr', J.legR.rotation,'x',P.gr, Lg,.6,0); S('gzl', J.legL.rotation,'z',P.gzl, Lg,.6,0); S('gzr', J.legR.rotation,'z',P.gzr, Lg,.6,0);
   S('hz', J.head.rotation,'z',P.hz, H,.4,0); if (J.mix || J.aim) J.wAim = (J.wAim ?? .45) + ((P.wa ?? .3) - (J.wAim ?? .45))*.35;
   if (J.foreL){ // forearms trail the upper arm a little (overlap), wrists trail the forearm more (follow-through), knees stay firm
-    S('el', J.foreL.rotation,'x',P.el, A*.9,.5,-.05); S('er', J.foreR.rotation,'x',P.er, A*.9,.5,-.05); S('wl', J.handL2.rotation,'x',P.wl, A*.75,.45,0); S('wr', J.handR2.rotation,'x',P.wr, A*.75,.45,0);
+    S('el', J.foreL.rotation,'x',P.el, A*.9,.5,-.05); S('er', J.foreR.rotation,'x',P.er, AR*.9,.5-.06*hv,-.05); S('wl', J.handL2.rotation,'x',P.wl, A*.75,.45,0); S('wr', J.handR2.rotation,'x',P.wr, AR*.75,.45-.1*hv,0);
     S('kl', J.shinL.rotation,'x',P.kl, Lg,.65,0); S('kr', J.shinR.rotation,'x',P.kr, Lg,.65,0); }
 }
 function applyPoseLerp(J, P, k, spin){
