@@ -7,6 +7,9 @@ const ARMS = {
   bonesoldier:{len:1.08, grip:.36, heft:.45, edge:-1, col:'#7ae8dc', hang:[{y:.08,len:.13,side:-1,x0:.02,xc:.045}]},
   toadguard:{r:0.19, len:.84, grip:.24, heft:.9, col:'#a4dc6a'},
   spidermaid:{len:.52, grip:.31, heft:.05, edge:-1, twin:1, col:'#c08aff', hang:[{y:-.38,len:.12}]},
+  baiyi:{len:.84, grip:.27, heft:.12, edge:0, col:'#9af0c8', hang:[{y:-.39,len:.11}]},
+  lingxuzi:{len:.92, grip:.225, heft:.35, edge:0, col:'#8ab4ff', hang:[{y:-.42,len:.08}]},
+  ratsoldier:{len:.92, grip:.34, heft:.2, col:'#e8c070'},
   huxianfeng:{len:.86, grip:.2, heft:.5, edge:-1, col:'#ff7a4a'},
   tuolong:{len:.86, grip:.18, heft:.65, col:'#5ad0c0'},
   jinchi:{r:0.05, len:1.08, grip:.4, heft:.5, bell:1, col:'#ff9a4a', hang:[{y:.31,len:.15,x0:.055,xc:.115,max:.42}]},
@@ -33,6 +36,9 @@ const STAND = {
   bonesoldier:{tx:.2,tz:.07,hz:-.16,hx:.1,oy:-.08,...BOTH,rx:-.65,rz:-.1,er:.85,wa:.55,ty:-.3,hy:.3},
   toadguard:{tx:.16,oy:-.26,gl:-.8,gr:-.5,gzl:.4,gzr:-.4,kl:1.35,kr:1.2,...BOTH,rx:-.75,rz:.1,er:.95,wa:.1},
   spidermaid:{tx:.08,ty:.25,hy:-.25,oy:-.08,gl:-.4,gr:.35,kl:.6,kr:.45,rx:-.85,rz:-.55,er:1.35,wa:.2,lx:-.95,lz:.5,el:1.25,wl:.1},
+  baiyi:{tx:-.02,hx:.04,ty:-.5,hy:.48,oy:-.08,gl:-.45,gr:.35,kl:.5,kr:.55,rx:-1.35,rz:-.6,er:1.55,wa:.85,lx:-1.0,lz:.25,el:.75,wl:-.5},
+  lingxuzi:{tx:.04,ty:-.4,hy:.38,oy:-.12,gl:-.6,gr:.45,kl:.7,kr:.7,rx:-2.25,rz:-.45,er:.75,wa:.9,lx:-1.3,lz:.12,el:.4,wl:-.5},
+  ratsoldier:{tx:.36,hx:-.24,ty:-.35,hy:.32,oy:-.22,gl:-.55,gr:.4,kl:1.05,kr:1.05,...BOTH,rx:-.6,rz:-.12,er:1.15,wa:.85},
   huxianfeng:{tx:.24,oy:-.12,gl:-.5,gr:.45,gzl:.2,gzr:-.2,kl:.7,kr:.65,...SHLD,lx:-.55,lz:.5,el:1.1,go:.5},
   tuolong:{tx:-.06,hx:.08,oy:-.12,gl:-.35,gr:.3,gzl:.28,gzr:-.28,kl:.6,kr:.55,...SHLD,lx:-.1,lz:.6,el:.8},
   jinchi:{tx:.44,hx:-.3,oy:-.12,gl:-.2,gr:.16,kl:.6,kr:.55,...VERT,rx:-.95,er:.85,wr:-.23,lx:-.8,lz:-.1,el:1.5},
@@ -109,7 +115,19 @@ mv('toadguard').H(1,{turn:3,tt:74,y:.1,w:18}).key(12,'lose',{g2:1,rx:-.6,er:.4,w
 { const X = (a) => ({x:a}); mv('spidermaid').H(1,{w:8,x:{lx:-1.6,lz:1.0,el:.9}}).H(-1,{w:5,x:{lx:-1.45,lz:-.35,el:.1}}).H(1,{w:5,turn:1,tt:15,x:{lx:-1.5,lz:1.2,el:.1}}).key(7,'raise',{lx:-2.8,rx:-2.8,lz:.55,rz:-.55,el:.7,er:.7,wa:.5,tx:-.35,hx:-.15,yo:.5,gl:-.7,gr:-.3,kl:1.3,kr:1.1},'o').key(6,'slam2',{lx:-.95,rx:-.95,lz:-.6,rz:.6,el:.15,er:.15,wa:1,tx:.6,oy:-.2,gl:-1,gr:.5,kl:1.2,kr:.8,yo:0},'i').hit('V',{soft:1}).hold(9).end('combo');
   mv('spidermaid').key(12,'idle',{tx:.6,oy:-.34,gl:-.9,gr:-.6,kl:1.8,kr:1.7,rx:.5,lx:.5,rz:-.8,lz:.8,er:.4,el:.4,wa:.2}).key(12,'spin',{yo:2.2,rx:-1.5,lx:-1.5,rz:-1.4,lz:1.4,er:.1,el:.1,wa:1,tx:.2,gl:-.4,gr:-.9,kl:.6,kr:1.6,spin:TAU*1},'o').turn({spin:1}).key(18,'spin',{yo:2.5,rx:-1.5,lx:-1.5,rz:-1.45,lz:1.45,er:.05,el:.05,wa:1,tx:.25,gl:-.3,gr:-1,kl:.5,kr:1.7,spin:TAU*2},'l').turn({spin:2}).key(8,'dive',{yo:.1,rx:-1.3,lx:-1.3,rz:.5,lz:-.5,er:.1,el:.1,wa:1,tx:.8,hx:-.5,gl:-1.2,gr:.5,kl:1.6,kr:.8,oy:-.25},'i').hit('V',{soft:1,late:6}).hold(12,{yo:0}).end('sig'); }
 
+// the rat: all point and no courage. Three hurried pricks, and a charge with his eyes shut that goes on longer than he meant
+mv('ratsoldier').T({w:8}).T({w:4,f:4,y:.12}).T({w:4,f:4,y:-.12}).H(-1,{w:8}).end('combo');
+mv('ratsoldier').key(12,'lose',{g2:1,rx:-.9,rz:.1,er:1.7,wa:.1,tx:.5,hx:.25,oy:-.32,gl:-.8,gr:-.5,kl:1.6,kr:1.5}).hold(5,{tz:.07}).hold(4,{tz:-.07}).hold(4,{tz:.07}).hold(4,{tz:-.07}).T({w:7,dash:2,f:10}).key(9,'lose',{g2:.4,rx:-1.1,rz:-.3,er:.3,wa:.7,tx:.75,hx:-.3,oy:-.2,gl:.4,gr:-1.0,kl:.5,kr:.9,lx:-1.2,lz:.8}).key(9,'lose',{g2:0,rx:-.6,rz:-.7,er:.5,wa:.4,tx:.35,tz:.2,oy:-.16,gl:-.9,gr:.4,kl:.9,kr:.6,lx:-.7,lz:1.2}).U({w:7}).end('sig',26);
+
 // ---------------- the chiefs ----------------
+// the white snake: the blade is the head and his arm is the neck. It weaves, it draws back, it bites, and it is gone again
+{ const C = (z,t) => ({rx:-1.5,rz:-.72*z,er:1.75,wa:.9,ty:-.75*z,hy:.6*z,tx:-.1,oy:-.12,tz:.1*z,gl:-.35,gr:.4,kl:.55,kr:.7,lx:-1.1,lz:.35,el:.7,wl:-.5,...t});
+  mv('baiyi').key(7,'thrust',C(1.1)).T({w:4,f:6}).key(7,'thrust',C(.3)).T({w:3,f:5,y:.18}).H(-1,{w:7}).H(1,{w:6,turn:1,tt:18,low:1,y:.4}).end('combo');
+  mv('baiyi').key(14,'thrust',C(1.2,{oy:-.32,kl:1.4,kr:1.5,tx:.2,hx:-.2})).key(11,'thrust',C(-.2,{oy:-.34,kl:1.5,kr:1.4,tx:.24,hx:-.2,hz:.18})).key(11,'thrust',C(1.2,{oy:-.36,kl:1.5,kr:1.6,tx:.22,hx:-.2,hz:-.18})).hold(6).T({w:3,f:5,dash:2}).T({w:4,f:4,y:.2}).T({w:3,f:4,y:-.2}).key(9,'raise',{rx:-2.6,rz:-.3,er:.5,wa:.4,tx:-.2,yo:1.5,gl:-.8,gr:-.2,kl:1.4,kr:1.1,lx:-1.4,lz:1.1,spin:TAU*.5},'o').turn({spin:1}).V({w:5,j:1.5}).end('sig',30); }
+// the grey wolf who learned the sword from the stars: round, unhurried, one step for each star of the Dipper, and the seventh falls
+{ const S = {lx:-1.25,lz:.75,el:.25,wl:-.4}, E = {x:S};
+  mv('lingxuzi').H(-1,{w:10,...E}).wheel(1,{t:16,x:S}).U({w:7}).H(1,{w:8,turn:1,tt:20,...E}).T({w:8}).end('combo');
+  mv('lingxuzi').key(22,'raise',{rx:-3.0,rz:-.08,er:.06,wa:0,wr:-1.35,tx:-.12,hx:-.3,yo:.08,gl:-.7,gr:.05,kl:1.45,kr:.05,lx:-1.45,lz:.5,el:.1}).hold(16,{yo:.12}).H(1,{w:6,f:4,...E}).H(-1,{w:5,f:4,...E}).T({w:5,f:4}).U({w:5,f:4}).H(-1,{w:5,f:4,low:1,y:.35,...E}).H(1,{w:4,f:5,turn:1,tt:16,...E}).V({w:8,j:2.4,flip:1}).end('sig',34); }
 // the tiger: the sabre comes off the shoulder and the whole back goes with it
 mv('huxianfeng').H(1).H(-1,{w:9}).U({w:9}).V({w:6,j:.9}).end('combo');
 mv('huxianfeng').key(16,'idle',{rx:.35,rz:-.7,er:.4,wa:.1,wr:-.5,tx:.75,hx:-.55,oy:-.34,gl:-1.1,gr:.1,kl:1.9,kr:1.7,lx:-.9,lz:.3,el:.5,go:1}).hold(12,{oy:-.38}).V({j:3.0,flip:1,w:9}).end('sig',34);
@@ -174,7 +192,7 @@ class Demon extends Armed {
   constructor(key, body=key, sc=1.4, col, c2='#fff4e0'){ super(key, body, sc, col||ARMS[key].col, c2); this.arm(key); }
   arm(key){ const A = this.A = ARMS[key], len = A.len*this.h, k = 'w_'+key; this.ak = key; this.kit = KIT[key]; for (const s of A.twin ? ['R','L'] : ['R']) this.equip('arm',k,{len,grip:A.grip,side:s}); this.gear('arm'); this.J.heft = A.heft; for (const W of this.gl.arm){ W.q0 = W.quaternion.clone(); W.len = len; if (A.hang) hangOn(W,k,A.hang,len); } }
   stance(P, ph){ const k = this.ak, s = Math.sin(ph*.75), c = Math.cos(ph*.75), h = this.A.heft, S = STAND[k]; Object.assign(P,S); P.tx += s*.032; P.hx -= s*.025; P.oy += s*.012; P.tz += Math.sin(ph*.37)*.03; P.hy += Math.sin(ph*.29)*.07; P.rx += c*(.045-h*.02); P.er += s*.04; P.lx += c*.06; P.el += s*.06; P.gzl += Math.sin(ph*.37)*.02; P.gzr += Math.sin(ph*.37)*.02;
-    if (k === 'huangmei'){ const t = Math.max(0,Math.sin(ph*.9)); P.er += t*.28; P.wr -= t*.3; } if (k === 'wolfscout'){ P.hy += Math.sin(ph*1.3)*.16; P.hz = Math.sin(ph*.8)*.1; } if (k === 'jinchi'){ P.tz += Math.sin(ph*2.6)*.012; P.hx += Math.sin(ph*3.1)*.018; } if (k === 'xiezi'){ P.rz += Math.sin(ph*.9)*.12; P.lz += c*.1; } if (k === 'spidermaid'){ P.wl += s*.4; P.wr += c*.3; } }
+    if (k === 'huangmei'){ const t = Math.max(0,Math.sin(ph*.9)); P.er += t*.28; P.wr -= t*.3; } if (k === 'wolfscout'){ P.hy += Math.sin(ph*1.3)*.16; P.hz = Math.sin(ph*.8)*.1; } if (k === 'jinchi'){ P.tz += Math.sin(ph*2.6)*.012; P.hx += Math.sin(ph*3.1)*.018; } if (k === 'baiyi'){ const w = Math.sin(ph*.8); P.tz += w*.09; P.rz += Math.sin(ph*.8-.7)*.2; P.er += Math.sin(ph*.8-1.4)*.16; P.wr += Math.sin(ph*.8-2)*.25; P.hz = -w*.12; P.hx += c*.05; } if (k === 'ratsoldier'){ const t = Math.sin(ph*.45) > .55 ? 1 : 0; P.hy += Math.sin(ph*.5)*.4+t*Math.sin(ph*5)*.05; P.tz += Math.sin(ph*6)*.008; P.er += Math.sin(ph*6.4)*.015; } if (k === 'lingxuzi'){ P.rx += c*.05; P.lz += s*.08; P.wr += c*.08; } if (k === 'xiezi'){ P.rz += Math.sin(ph*.9)*.12; P.lz += c*.1; } if (k === 'spidermaid'){ P.wl += s*.4; P.wr += c*.3; } }
   // the weapon changes the walk: a heavy one rolls the shoulders and sits the hips down, a spear is carried level
   gaitMod(P, ph, a){ const s = Math.sin(ph), c = Math.cos(ph), h = this.A.heft, S = STAND[this.ak], G = {gl:P.gl,gr:P.gr,kl:P.kl,kr:P.kr}, w = lerp(1,.78,h); for (const n of ['rx','rz','er','lx','lz','el','wa','wr','wl','g2','go']) if (S[n] !== undefined) P[n] = S[n]; P.gl = G.gl*w; P.gr = G.gr*w; P.kl = G.kl+.12+h*.14; P.kr = G.kr+.12+h*.14; P.gzl = .06+h*.12; P.gzr = -.06-h*.12; P.tx = S.tx*.6+.08+a*.12; P.oy = -.05-h*.07+Math.abs(s)*(.025+h*.02); P.tz = c*(.05+h*.08); P.hz = -c*(.04+h*.06); P.ty = s*(.16-h*.04)+S.ty*.4; P.hy = -P.ty*.85; P.hx = -P.tx*.4; P.rx += -s*.07*(1-h*.5); P.er += Math.abs(c)*.05; if (!S.g2){ P.lx = -.25+G.gr*.75; P.el = .7+.25*c; } P.wr += c*(.04+h*.05);
     const b = Math.floor(ph/Math.PI); if (b !== this.fb){ if (this.fb !== undefined && h > .55){ dustRing(this.bone(b%2?'LeftFoot':'RightFoot').setY(0),2,.04); if (this.cp0 && flat(this.pos,P_()) < 8) shake(.05*h); } this.fb = b; if (this.A.bell) this.jingle(.5); } }
