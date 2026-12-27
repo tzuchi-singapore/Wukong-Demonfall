@@ -4,15 +4,17 @@ const TIERS = {1:['小妖','Lesser Yaoguai','#b9c4b4'], 2:['妖将','Yaoguai Chi
 // each entry: key, tier, health of the playable ones, strength of their blows
 const JOURNEY = [
   ['黑风山','Black Wind Mountain', [['wolfscout',1,5200,0.7],['baiyi',2,6200,0.74],['lingxuzi',2,6800,0.77],['jinchi',2,7300,0.79],['xiong',4,8000,.8]]],
-  ['黄风岭','Yellow Wind Ridge', [['ratsoldier',1,6600,0.77],['huxianfeng',2,7900,0.82],['huangfeng',3,8600,0.84]]],
+  ['黄风岭','Yellow Wind Ridge', [['bajie',4,8300,.83],['ratsoldier',1,6600,0.77],['huxianfeng',2,7900,0.82],['huangfeng',3,8600,0.84],['wujing',4,9000,.86]]],
   ['白虎岭','White Tiger Ridge', [['bonesoldier',1,7200,0.8],['baigu',4,8500,.84],['huangpao',4,9000,.86]]],
   ['莲花洞','Lotus Cave and Fire Cloud', [['yinjiao',3,9000,0.87],['jinjiao',3,9300,0.88],['honghai',4,9500,.89]]],
-  ['黑水河','Rivers and Golden Helmet', [['toadguard',1,7800,0.84],['tuolong',2,9400,0.89],['aolie',4,9900,.91],['linggan',3,9800,0.92],['sidawang',4,10300,.93],['xiezi',3,10500,0.94]]],
+  ['黑水河','Rivers and Golden Helmet', [['toadguard',1,7800,0.84],['tuolong',2,9400,0.89],['aolie',4,9900,.91],['yangli',3,9900,.92],['linggan',3,9800,0.92],['sidawang',4,10300,.93],['xiezi',3,10500,0.94]]],
   ['火焰山','Flaming Mountains', [['liuer',4,10700,.95],['tieshan',4,11000,.97],['niu',4,11400,.99],['jiutou',4,11600,1.0]]],
-  ['小雷音寺','Silken Web and False Buddha', [['spidermaid',1,8600,0.9],['daoist',4,11800,1],['huangmei',4,12000,1.01]]],
+  ['小雷音寺','Silken Web and False Buddha', [['spidermaid',1,8600,0.9],['taisui',4,11900,1.0],['daoist',4,11800,1],['huangmei',4,12000,1.01]]],
   ['狮驼岭','Lion Camel Ridge', [['windpatrol',1,7600,0.86],['azurelion',3,12100,1.01],['whiteelephant',3,12300,1.02],['peng',4,12300,1.02]]],
-  ['覆海','The Last Demons', [['nanshan',2,10200,0.96],['jiuling',4,12600,1.04],['jiaomo',4,12900,1.05]]],
-  ['天庭','The Wrath of Heaven', [['zengzhang',4,12700,1.04],['guangmu',4,13000,1.05],['chiguo',4,13300,1.06],['duowen',4,13600,1.07],['lijing',4,13900,1.08],['nezha',4,14200,1.1],['erlang',4,14800,1.12],['yuhuang',4,17000,1.15],['rulai',4,18000,1.18]]] ];
+  ['无底洞','The Last Demons', [['bailu',4,12200,1.02],['dishu',4,12300,1.02],['nanshan',2,10200,0.96],['jiuling',4,12600,1.04],['yutu',4,12500,1.04]]],
+  ['七大圣','The Seven Great Sages', [['mihou',4,12800,1.05],['yurong',4,13200,1.06],['shituo',4,13600,1.07],['jiaomo',4,13400,1.06]]],
+  ['幽冥界','The Underworld', [['niutou',4,12900,1.05]]],
+  ['天庭','The Wrath of Heaven', [['zengzhang',4,12700,1.04],['guangmu',4,13000,1.05],['chiguo',4,13300,1.06],['duowen',4,13600,1.07],['lijing',4,13900,1.08],['nezha',4,14200,1.1],['erlang',4,14800,1.12],['yuhuang',4,17000,1.15],['laojun',4,17500,1.16],['rulai',4,18000,1.18]]] ];
 JOURNEY.forEach(c => c[2].forEach(([k,tier,hp,pow]) => { if (BOSSES[k]) Object.assign(BOSSES[k],{tier, hp:hp||BOSSES[k].hp, pow:pow||1}); }));
 const PLAY = JOURNEY.flatMap(c => c[2].map(e => e[0])).filter(k => BOSSES[k]);
 let CHAP = 0; try { CHAP = clamp(+localStorage.getItem('wkdf_chap')||0,0,JOURNEY.length-1); } catch(e){}
