@@ -16,13 +16,18 @@ const JOURNEY = [
 JOURNEY.forEach(c => c[2].forEach(([k,tier,hp,pow]) => { if (BOSSES[k]) Object.assign(BOSSES[k],{tier, hp:hp||BOSSES[k].hp, pow:pow||1}); }));
 const PLAY = JOURNEY.flatMap(c => c[2].map(e => e[0])).filter(k => BOSSES[k]);
 let CHAP = 0; try { CHAP = clamp(+localStorage.getItem('wkdf_chap')||0,0,JOURNEY.length-1); } catch(e){}
-function cards(){ let best = {}; try { best = JSON.parse(localStorage.getItem('wkdf_best')||'{}'); } catch(e){}
+// best times, one list for each difficulty; times from before the split go to Story, the easiest, so they never block a harder record
+const DIFFS = ['Story','Warrior','Legend'], clock = t => `${t/60|0}:${String(t%60).padStart(2,'0')}`;
+const BEST = [{},{},{}]; try { const n = JSON.parse(localStorage.getItem('wkdf_best3')||'null'); (n || [JSON.parse(localStorage.getItem('wkdf_best')||'{}')]).forEach((o,i) => { if (BEST[i]) Object.assign(BEST[i],o); }); } catch(e){}
+const setBest = (k,t) => { const o = BEST[OPT.diff]; if (o[k] && t >= o[k]) return false; o[k] = t; try { localStorage.setItem('wkdf_best3',JSON.stringify(BEST)); } catch(e){} return true; };
+const bestRow = k => BEST.some(o => o[k]) ? `<small class="bt">${DIFFS.map((n,i) => `<i class="${i === OPT.diff ? 'on' : ''}">${n}<b>${BEST[i][k] ? clock(BEST[i][k]) : '–'}</b></i>`).join('')}</small>` : '';
+function cards(){
   if (G.key && cards.seen !== G.key){ cards.seen = G.key; const i = JOURNEY.findIndex(c => c[2].some(e => e[0] === G.key)); if (i >= 0) CHAP = i; }
   try { localStorage.setItem('wkdf_chap',CHAP); } catch(e){}
   let no = JOURNEY.slice(0,CHAP).reduce((a,c) => a+c[2].length,0);
   $('chaps').innerHTML = JOURNEY.map((c,i) => `<button aria-pressed="${i === CHAP}"><b class="cn">${c[0]}</b><i>${i+1}. ${c[1]}</i></button>`).join('');
   [...$('chaps').children].forEach((b,i) => b.onclick = () => { SFX.ui(); CHAP = i; $('select').scrollTo(0,0); cards(); });
   const on = $('chaps').children[CHAP]; $('chaps').scrollLeft = on.offsetLeft-$('chaps').clientWidth/2+on.offsetWidth/2;
-  $('cards').innerHTML = JOURNEY[CHAP][2].map(([k,t]) => { const D = BOSSES[k]||SOON[k], T = TIERS[t], live = !!BOSSES[k]; no++; return `<button data-b="${k}" ${live?'':'disabled class="soon"'} style="--bc:${D.col};--tc:${T[2]};background-image:url(img/${D.p||'p_'+k}.webp?v=30)"><u>${no}<s>${T[1]}</s></u><span><b>${D.cn}</b><strong>${D.n}</strong><em>${D.place}</em>${live ? best[k]?`<small>Best ${best[k]/60|0}:${String(best[k]%60).padStart(2,'0')}</small>`:'' : '<small>Coming soon</small>'}</span></button>`; }).join('');
+  $('cards').innerHTML = JOURNEY[CHAP][2].map(([k,t]) => { const D = BOSSES[k]||SOON[k], T = TIERS[t], live = !!BOSSES[k]; no++; return `<button data-b="${k}" ${live?'':'disabled class="soon"'} style="--bc:${D.col};--tc:${T[2]};background-image:url(img/${D.p||'p_'+k}.webp?v=30)"><u>${no}<s>${T[1]}</s></u><span><b>${D.cn}</b><strong>${D.n}</strong><em>${D.place}</em>${live ? bestRow(k) : '<small>Coming soon</small>'}</span></button>`; }).join('');
   { const f = $('cards').querySelector('button:not([disabled])'), C = $('cards'); C.scrollLeft = 0; if (f){ const r = f.getBoundingClientRect(), q = C.getBoundingClientRect(); if (r.right > innerWidth) C.scrollLeft += r.right-q.right+6; } }
   $('cards').querySelectorAll('button:not([disabled])').forEach(b => b.onclick = () => { SFX.ui(); begin(b.dataset.b); }); }
