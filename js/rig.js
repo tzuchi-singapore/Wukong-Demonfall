@@ -436,6 +436,7 @@ function mixRig(key){ const G0 = GLB[key], c = G0.cfg; let J0m = null;
     root.updateMatrixWorld(true); const hp = wp(WH), tp = J.wTip.getWorldPosition(V3()).applyMatrix4(scInv); J.blade0 = tp.sub(hp).normalize(); if (G0.edge){ J.edgeL = G0.edge; } if (G0.edge) J.edge0 = G0.edge.clone().applyQuaternion(wq(WH)).normalize(); } else { J.wTip = anc(WH, V3(0, .12/s, 0)); J.fist = true; }
   // where a handle sits in each closed hand (model space, left side; the right is its mirror image)
   if (c.palm) for (const [side,k] of [['Left','palmL'],['Right','palmR']]){ const i = bones.indexOf(B[side+'Hand']), p = side === 'Right' && c.palmR ? V3(...c.palmR) : V3(side === 'Left' ? c.palm[0] : (c.cx !== undefined ? 2*c.cx : .004)-c.palm[0], c.palm[1], c.palm[2]); J[k] = p.applyMatrix4(sm.bindMatrix).applyMatrix4(sm.skeleton.boneInverses[i]); }
+  J.regrip = (w) => { if (J.wTip && !J.fist) twoHands(w); };
   J.sync(); return J; }
 function glbRig(key){
   if (GLB[key].mix) return mixRig(key);
@@ -487,7 +488,7 @@ function glbRig(key){
 
 // put a weapon in a hand: gripped `grip` of the way up its length, pointing forward out of the fist while the arm hangs.
 // returns the holder with its tip and base, so a boss can change weapons in the middle of a fight
-function wield(J, key, o){ const g = propMesh(key, o.len); if (!g) return null; const L = o.side === 'L', hb = J.mix ? (L ? J.handBoneL : J.handBoneR) : J.bones[L ? B_HL : B_HR], W = new THREE.Group(); g.position.y = -o.grip*o.len; g.rotation.y = o.roll||0; W.add(g); hb.add(W); J.root.updateMatrixWorld(true);
+function wield(J, key, o){ const g = propMesh(key, o.len); if (!g) return null; const L = o.side === 'L', hb = J.mix ? (L ? J.handBoneL : J.handBoneR) : J.bones[L ? B_HL : B_HR], W = new THREE.Group(); W.key = key; g.position.y = -o.grip*o.len; g.rotation.y = o.roll||0; W.add(g); hb.add(W); J.root.updateMatrixWorld(true);
   const hs = hb.getWorldScale(V3()).x, hq = hb.getWorldQuaternion(new THREE.Quaternion()), d = V3(0,.12,1).normalize(), inv = hq.clone().invert(); W.s0 = 1/hs; W.scale.setScalar(W.s0); W.quaternion.copy(inv.clone().multiply(new THREE.Quaternion().setFromUnitVectors(V3(0,1,0),d))); const pm = L ? J.palmL : J.palmR; if (pm) W.position.copy(pm); else W.position.copy(hb.worldToLocal(hb.getWorldPosition(V3()).add(V3(0,-.07,0))));
   W.g = g; W.gy = g.position.y; W.tip = new THREE.Object3D(); W.tip.position.y = (1-o.grip)*o.len; W.base = new THREE.Object3D(); W.base.position.y = .12*o.len; W.add(W.tip, W.base); W.main = !L; W.blade0 = J.mix ? d.clone().applyQuaternion(inv).applyQuaternion(J.bindWH) : null; W.traverse(n => { n.userData.shared = true; }); return W; }
 // a static model that can still move: its points are sent through `fn` (GLSL: vec3 bend(vec3 p)), standing 1 unit tall on the ground
