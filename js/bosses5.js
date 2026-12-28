@@ -47,7 +47,7 @@ function sashLash(b, yaw, L=11, dmg=12, col=LOTUS){ const from = b.at(.4,0,1.2),
 function geyser(q, r=1.4, dmg=12, col=WATER){ const m = new THREE.Mesh(new THREE.CylinderGeometry(r*.7,r,6,24,1,true), energyMat(col,{rep:[2,2],sp:[0,-.12],b:2})); m.frustumCulled = false; let hit = 0; SFX.boom(); quake(q,{k:.5,life:220,heat:col,amp2:0});
   for (let i=0;i<18;i++) FX.spawn(gp(q,.3).add(rv(r*.6)),{k:2,c:'#e8f8ff',a:.6,s:.5,s1:1.4,v:V3(rnd(-.08,.08),rnd(.25,.45),rnd(-.08,.08)),g:.012,life:36});
   fx(m, 40, (t,k,o) => { const u = Math.min(1,t/6); o.scale.set(1,Math.max(.01,u*(1-Math.max(0,(t-26)/14))),1); o.position.set(q.x,3*o.scale.y,q.z); o.material.uniforms.t.value = t; o.material.uniforms.a.value = 1-Math.max(0,(t-26)/14); if (!hit && t > 3 && flat(P.pos,q) < r && P.y < 5) hit = P.hurt(dmg,{from:q.clone(),launch:1}) || P.iv > 0; }); }
-const mist = (p, n, r) => { for (let i=0;i<n;i++) FX.spawn(p.clone().add(rv(r)),{k:2,c:'#e8f8ff',a:.6,s:.6,s1:1.6,v:rv(.12),life:40}); };
+const mist = (p, n, r, c) => { for (let i=0;i<n;i++) FX.spawn(p.clone().add(rv(r)),{k:2,c:c||(ARENAS[WORLD.key]||{}).mote||'#e8f8ff',a:.5,s:.6,s1:1.6,v:rv(.12),life:40}); };
 
 // ================= Nezha =================
 class Nezha extends Armed {

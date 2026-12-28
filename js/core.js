@@ -3,6 +3,11 @@ THREE.ColorManagement.legacyMode = false;
 const $ = (id) => document.getElementById(id);
 const canvas = $('c');
 const R = new THREE.WebGLRenderer({canvas, antialias:false, powerPreference:'high-performance'});
+// One bad pixel (a root of a negative number at the edge of a shape) would be spread by the glow into a white square.
+// So every shader in the game, whoever wrote it, has its answer checked before it reaches the picture.
+{ const gl = R.getContext(), ss = gl.shaderSource; if (R.capabilities.isWebGL2) gl.shaderSource = function(sh, src){
+  if (/gl_FragColor/.test(src) && src.startsWith('#version 300')) src = src.replace(/void\s+main\s*\(\s*(void)?\s*\)/,'void inner_()')+'\nvoid main(){ inner_(); highp vec4 o_ = gl_FragColor; highp uvec4 b_ = floatBitsToUint(o_) & 0x7f800000u; bvec4 x_ = equal(b_, uvec4(0x7f800000u)); if (any(x_)) o_ = vec4(0.); gl_FragColor = vec4(clamp(o_.rgb, 0., 32.), clamp(o_.a, 0., 1.)); }\n';
+  return ss.call(gl, sh, src); }; }
 R.outputEncoding = THREE.LinearEncoding; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.autoClear = true;
 R.localClippingEnabled = true;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .15, 420);
@@ -60,8 +65,8 @@ const POST = (() => {
         // ink: for a few frames the picture is two colours, hatched, with rays from the blow and the seal drawn round it
         if (ink.w>.5){ vec2 d=(vUv-ink.xy)*asp; float r=length(d), a=atan(d.y,d.x), L=dot(c,vec3(.299,.587,.114)); vec3 IND=vec3(.05,.03,.1), VIO=vec3(.24,.15,.34), GOLD=vec3(1.,.84,.5), LIT=vec3(1.,.97,.88);
           vec2 px=1.7/size; float e=abs(lumi(texture2D(tC,at+vec2(px.x,0.)).rgb)-lumi(texture2D(tC,at-vec2(px.x,0.)).rgb))+abs(lumi(texture2D(tC,at+vec2(0.,px.y)).rgb)-lumi(texture2D(tC,at-vec2(0.,px.y)).rgb)); float edge=smoothstep(.12,.4,e);
-          float ha=.6+2.*hash(vec2(inkSeed,6.)), hat=step(.5,fract((gl_FragCoord.x*cos(ha)+gl_FragCoord.y*sin(ha))*(1080./size.y)/7.));
-          float cell=floor(a/6.2832*130.+inkSeed*7.), rh=hash(vec2(cell,inkSeed)), ray=step(.66,rh)*smoothstep(.12,.2,r-.28*hash(vec2(cell,inkSeed+3.)))*step(abs(fract(a/6.2832*130.+inkSeed*7.)-.5),.2+.3*smoothstep(.1,.9,r));
+          float ha=.6+2.*hash(vec2(inkSeed,6.)), hp_=(gl_FragCoord.x*cos(ha)+gl_FragCoord.y*sin(ha))/max(size.y/1080.*7.,4.5), hat=smoothstep(.1,.4,abs(fract(hp_)-.5));
+          float ra_=min(.25,26./(max(r,.02)*size.y)), cell=floor(a/6.2832*130.+inkSeed*7.), rh=hash(vec2(cell,inkSeed)), ray=step(.66,rh)*smoothstep(.12,.2,r-.28*hash(vec2(cell,inkSeed+3.)))*(1.-smoothstep(-ra_,ra_,abs(fract(a/6.2832*130.+inkSeed*7.)-.5)-.12-.3*smoothstep(.1,.9,r)));
           vec2 sq=d/(ink.z*1.9); float ca=cos(inkSeed*.3),sa=sin(inkSeed*.3); sq=mat2(ca,-sa,sa,ca)*sq; float seal=(abs(sq.x)<.5&&abs(sq.y)<.5)?texture2D(tS,sq+.5).a:0.;
           if (ink.w<1.5){ float t=smoothstep(.2,.24,L)+smoothstep(.5,.56,L); c=t<1.?mix(IND,VIO,t):mix(VIO,GOLD,t-1.); c=mix(c,IND,edge*.7); c=mix(c,LIT,ray); c=mix(c,LIT,1.-smoothstep(.05,.065,r)); }
           else if (ink.w<2.5){ float sh=1.-smoothstep(.26,.3,L), hf=(1.-smoothstep(.42,.46,L))*hat; c=mix(LIT,IND,max(max(sh,hf*.85),max(ray,edge*.7))); c=mix(c,IND,seal); }
@@ -105,12 +110,14 @@ const FX = (() => {
         else { float a=a4.z+a4.w*t, c=cos(a), n=sin(a); vec2 o=mat2(c,n,-n,c)*position.xy; if(a4.x>3.5&&a4.x<4.5) o.x*=cos(t*.13+a4.z*5.); mv.xy+=o*sz; }
         gl_Position=projectionMatrix*mv; float fade=smoothstep(0.,.08,q)*(1.-smoothstep(.55,1.,q)); col=vec4(a2.rgb,a2.a*fade); k=vec3(a4.x,a4.y,q+fract(a4.z)*9.*step(1.5,a4.x)*step(a4.x,2.5)); }`,
     fragmentShader:`varying vec2 u; varying vec4 col; varying vec3 k;
-      float h(vec2 p){ return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+      float h(vec2 p){ return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
       void main(){ float r=length(u), a=0.; vec3 c=col.rgb;
         if(k.x<.5) a=pow(max(0.,1.-r),2.2); else if(k.x<1.5){ a=max(0.,1.-abs(u.x))*(1.-u.y*u.y); a*=a; c*=1.4; }
-        else if(k.x<2.5){ float b=n(u*2.1+k.z*1.3)*.6+n(u*4.7-k.z)*.4, e=1.-r+(b-.5)*.9; a=smoothstep(.12,.3,e)*.85; c*=.72+.4*step(.45,b+u.y*.25); }
+        else if(k.x<2.5){ // a billow: turned layers of noise, and nothing left by the time the edge of its square comes
+          vec2 q=u+k.z*vec2(1.3,.7); float b=n(mat2(.8,.6,-.6,.8)*q*1.6)*.5+n(mat2(.28,.96,-.96,.28)*q*3.1+7.)*.3+n(mat2(.92,-.39,.39,.92)*q*6.3-3.)*.2, e=1.-r*1.12+(b-.5)*1.15;
+          a=smoothstep(.0,.55,e)*(1.-smoothstep(.62,.98,r))*.9; c*=.74+.4*smoothstep(.36,.66,b+u.y*.22); }
         else if(k.x<3.5){ a=max(0.,1.-abs(u.x)*(1.+9.*abs(u.y))-abs(u.y)*.9)+max(0.,1.-abs(u.y)*(1.+9.*abs(u.x))-abs(u.x)*.9); a=min(a*1.3,1.); }
-        else if(k.x<4.5) a=step(abs(u.x),.5*(1.-u.y*u.y)); else if(k.x<5.5) a=smoothstep(.12,0.,abs(r-.86));
+        else if(k.x<4.5) a=smoothstep(.04,-.04,abs(u.x)-.5*(1.-u.y*u.y)); else if(k.x<5.5) a=smoothstep(.12,0.,abs(r-.86));
         else { float w=n(vec2(u.x*2.,u.y*1.4-k.z*4.)); a=smoothstep(0.,.25,(1.-r)-.5*w*(u.y+1.)); c=mix(c,vec3(3.,2.4,1.2),smoothstep(.3,.8,1.-r-w*.2)); }
         a*=col.a; if(a<.004) discard; gl_FragColor=vec4(c*a,a*(1.-k.y)); }` });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 20; scene.add(mesh); let head = 0, lo = N, hi = 0; const C = new THREE.Color(), CC = {};
@@ -136,7 +143,7 @@ const NOISE = (() => { const N = 128, c = document.createElement('canvas'); c.wi
 function energyMat(col, o={}){ return new THREE.ShaderMaterial({ transparent:true, depthWrite:false, side:THREE.DoubleSide, blending:THREE.AdditiveBlending,
   uniforms:{c1:{value:new THREE.Color(col)}, c2:{value:new THREE.Color(o.c2||'#fff')}, n:{value:NOISE}, t:{value:0}, a:{value:1}, cut:{value:0}, rep:{value:new THREE.Vector2(...(o.rep||[2,2]))}, sp:{value:new THREE.Vector2(...(o.sp||[.01,.02]))}, b:{value:o.b||1.6}, mode:{value:o.strip?1:o.fade?o.fade:0}},
   vertexShader:'varying vec3 N,V; varying vec2 u; void main(){ u=uv; vec4 w=modelMatrix*vec4(position,1.); N=normalize(mat3(modelMatrix)*normal); V=normalize(cameraPosition-w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }',
-  fragmentShader:'uniform vec3 c1,c2; uniform sampler2D n; uniform float t,a,cut,b,mode; uniform vec2 rep,sp; varying vec3 N,V; varying vec2 u; void main(){ float q=texture2D(n,u*rep+sp*t).r*.6+texture2D(n,u*rep*1.9-sp*t*1.4).r*.5; float e; if(mode>.5&&mode<1.5){ float y=abs(u.y*2.-1.); e=pow(1.-y,1.1)*(.5+q); } else e=pow(1.-abs(dot(normalize(N),V)),1.8)*1.1+smoothstep(.55,.95,q)*.6+.06; float k=smoothstep(cut,cut+.09,q); vec3 c=mix(c1,c2,clamp(e*e*.9,0.,1.)); if(mode>1.5) e*=smoothstep(0.,mode>2.5?.02:.3,u.y)*smoothstep(1.,mode>2.5?.1:.6,u.y); gl_FragColor=vec4(c*e*a*b*k,1.); }' }); }
+  fragmentShader:'uniform vec3 c1,c2; uniform sampler2D n; uniform float t,a,cut,b,mode; uniform vec2 rep,sp; varying vec3 N,V; varying vec2 u; void main(){ float q=texture2D(n,u*rep+sp*t).r*.6+texture2D(n,u*rep*1.9-sp*t*1.4).r*.5; float e; if(mode>.5&&mode<1.5){ float y=abs(u.y*2.-1.); e=pow(max(0.,1.-y),1.1)*(.5+q); } else e=pow(max(0.,1.-abs(dot(normalize(N),V))),1.8)*1.1+smoothstep(.55,.95,q)*.6+.06; float k=smoothstep(cut,cut+.09,q); vec3 c=mix(c1,c2,clamp(e*e*.9,0.,1.)); if(mode>1.5) e*=smoothstep(0.,mode>2.5?.02:.3,u.y)*smoothstep(1.,mode>2.5?.1:.6,u.y); gl_FragColor=vec4(c*e*a*b*k,1.); }' }); }
 // a blade of light: bright at its outer edge, thin at its ends, torn as it fades
 function crescent(col, inner=.6, span=2.4, o={}){ const m = new THREE.Mesh(new THREE.RingGeometry(inner,1,44,1,-span/2,span), new THREE.ShaderMaterial({transparent:true, depthWrite:false, side:THREE.DoubleSide, blending:THREE.AdditiveBlending, uniforms:{c1:{value:hot(col,1)},n:{value:NOISE},t:{value:0},a:{value:1},cut:{value:0},i:{value:inner},s:{value:span/2},b:{value:o.b||2.4}}, vertexShader:'varying vec2 p; void main(){ p=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader:'uniform vec3 c1; uniform sampler2D n; uniform float t,a,cut,i,s,b; varying vec2 p; void main(){ float r=length(p), an=atan(p.y,p.x)/s, e=1.-an*an; float lo=mix(1.,i,e), k=clamp((r-lo)/max(.001,1.-lo),0.,1.); float q=texture2D(n,vec2(an*.9-t*.02,r*2.2)).r; float al=pow(k,2.2)*(.45+q)*smoothstep(0.,.25,e)*smoothstep(cut,cut+.12,q+.18); vec3 c=mix(c1,vec3(1.),smoothstep(.82,1.,k)*.85); gl_FragColor=vec4(c*al*a*b,1.); }'})); m.frustumCulled = false; m.rotation.set(-Math.PI/2,0,-Math.PI/2); return m; }
 function ring(p, col, R1=4, life=26, o={}){ const m = new THREE.Mesh(new THREE.RingGeometry(1-(o.w||.22),1,56,1), addMat(hot(col,o.b||2), 1)); if (o.face) m.lookAt(cam.position); else m.rotation.x = -Math.PI/2; m.position.copy(p); if (!o.face) m.position.y = gy(p.x,p.z)+.12+(o.y||0);
