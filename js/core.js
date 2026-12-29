@@ -108,7 +108,7 @@ const FX = (() => {
         float sz=mix(a3.x,a3.y,1.-(1.-q)*(1.-q)); u=position.xy; vec4 mv=viewMatrix*vec4(p,1.);
         if(a4.x>.5&&a4.x<1.5){ vec3 vv=(viewMatrix*vec4(v,0.)).xyz; vec2 dir=length(vv.xy)>1e-5?normalize(vv.xy):vec2(0.,1.); float L=sz*(1.2+min(length(v)*26.,9.)); mv.xy+=dir*position.y*L+vec2(-dir.y,dir.x)*position.x*sz*.55; }
         else { float a=a4.z+a4.w*t, c=cos(a), n=sin(a); vec2 o=mat2(c,n,-n,c)*position.xy; if(a4.x>3.5&&a4.x<4.5) o.x*=cos(t*.13+a4.z*5.); mv.xy+=o*sz; }
-        gl_Position=projectionMatrix*mv; float fade=smoothstep(0.,.08,q)*(1.-smoothstep(.55,1.,q)); col=vec4(a2.rgb,a2.a*fade); k=vec3(a4.x,a4.y,q+fract(a4.z)*9.*step(1.5,a4.x)*step(a4.x,2.5)); }`,
+        gl_Position=projectionMatrix*mv; float fade=smoothstep(0.,.08,q)*(1.-smoothstep(.55,1.,q)); col=vec4(a2.rgb,a2.a*fade); k=vec3(a4.x,a4.y,q+fract(a4.z)*9.*step(1.5,a4.x)*step(a4.x,2.5)+floor(fract(a0.x*7.31+a0.z*3.17+a0.w*.37)*9.)*step(5.5,a4.x)); }`,
     fragmentShader:`varying vec2 u; varying vec4 col; varying vec3 k;
       float h(vec2 p){ return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
       void main(){ float r=length(u), a=0.; vec3 c=col.rgb;
@@ -118,7 +118,9 @@ const FX = (() => {
           a=smoothstep(.0,.55,e)*(1.-smoothstep(.62,.98,r))*.9; c*=.74+.4*smoothstep(.36,.66,b+u.y*.22); }
         else if(k.x<3.5){ a=max(0.,1.-abs(u.x)*(1.+9.*abs(u.y))-abs(u.y)*.9)+max(0.,1.-abs(u.y)*(1.+9.*abs(u.x))-abs(u.x)*.9); a=min(a*1.3,1.); }
         else if(k.x<4.5) a=smoothstep(.04,-.04,abs(u.x)-.5*(1.-u.y*u.y)); else if(k.x<5.5) a=smoothstep(.12,0.,abs(r-.86));
-        else { float w=n(vec2(u.x*2.,u.y*1.4-k.z*4.)); a=smoothstep(0.,.25,(1.-r)-.5*w*(u.y+1.)); c=mix(c,vec3(3.,2.4,1.2),smoothstep(.3,.8,1.-r-w*.2)); }
+        else { // a lick of flame: wide at the foot, torn at the tip, never the same twice
+          float y=(u.y+1.)*.5, o=k.z*4.5, wb=(n(vec2(u.y*1.7-o,floor(k.z)*3.7))-.5)*1.1*y, wd=mix(.86,.1,pow(y,.85))*smoothstep(-.03,.2,y), d=abs(u.x+wb)/max(wd,.03), dt=n(vec2(u.x*3.6+floor(k.z)*5.,u.y*2.2-o))*.62+n(vec2(u.x*7.,u.y*4.6-o*1.7))*.38, e=1.-d+(dt-.52)*(.7+1.5*y);
+          a=smoothstep(.0,.5,e)*(1.-smoothstep(.8,1.,y))*.95; c=mix(c*(.55+.6*smoothstep(0.,.8,e)),vec3(3.,2.2,1.),smoothstep(.55,1.25,e-y*.45)*.9); }
         a*=col.a; if(a<.004) discard; gl_FragColor=vec4(c*a,a*(1.-k.y)); }` });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 20; scene.add(mesh); let head = 0, lo = N, hi = 0; const C = new THREE.Color(), CC = {};
   return { mesh, spawn(p, o){ const i = head*S; head = (head+1)%N; lo = Math.min(lo,i); hi = Math.max(hi,i+S); const v = o.v || V3(), k = o.k || 0; let c = CC[o.c]; if (!c){ C.set(o.c || '#fff'); c = CC[o.c] = [C.r,C.g,C.b]; } const br = o.b || 1, s = o.s === undefined ? .3 : o.s;
@@ -190,12 +192,12 @@ for (const k in SFXS){ const synth = SFX[k]; SFX[k] = (...a) => { const L = SFXS
 function sfxLoad(){ return Promise.all(Object.values(SFXS).flat().map(n => smpLoad('audio/sfx/'+n+'.mp3'))); }
 // voices: one channel per character, so a new line cuts that character's last one; big lines wait for each other
 const VO = { map:null, ch:{}, cd:{}, busy:0,
-  async load(chs){ try { if (!VO.map) VO.map = await (await fetch('audio/vo.json?v=30')).json(); } catch(e){ return; } await Promise.all(chs.map(c => VO.pack(c))); },
+  async load(chs){ try { if (!VO.map) VO.map = await (await fetch('audio/vo.json?v=31')).json(); } catch(e){ return; } await Promise.all(chs.map(c => VO.pack(c))); },
   // one file for each speaker; every line is cut out of it
   pack(c){ const at = VO.map._at && VO.map._at[c], C = ac(), Q = VO.q = VO.q||{}; if (!at || !C) return Promise.resolve(); const id = (f) => `audio/vo/${c}/${f}.mp3`;
     // Wukong has a line for every enemy: only the ones for this fight are opened, the rest stay packed
     const mine = (f) => c !== 'wukong' || !/^[ow]_/.test(f) || f.slice(2) === G.key; for (const f in at) if (!mine(f)) delete SMP.buf[id(f)];
-    return (Q[c] = Q[c] || fetch(`audio/vp/${c}.mp3?v=5`).then(r => r.ok ? r.arrayBuffer() : Promise.reject())).then(b => Promise.all(Object.entries(at).filter(([f]) => mine(f) && !SMP.buf[id(f)]).map(([f,[o,n]]) => new Promise((ok) => C.decodeAudioData(b.slice(o,o+n), d => { SMP.buf[id(f)] = d; ok(); }, ok))))).catch(() => { delete Q[c]; }); },
+    return (Q[c] = Q[c] || fetch(`audio/vp/${c}.mp3?v=6`).then(r => r.ok ? r.arrayBuffer() : Promise.reject())).then(b => Promise.all(Object.entries(at).filter(([f]) => mine(f) && !SMP.buf[id(f)]).map(([f,[o,n]]) => new Promise((ok) => C.decodeAudioData(b.slice(o,o+n), d => { SMP.buf[id(f)] = d; ok(); }, ok))))).catch(() => { delete Q[c]; }); },
   has(c, k){ return !!(VO.map && VO.map[c] && (VO.map[c][k] || Object.keys(VO.map[c]).some(x => x.startsWith(k) && /\d$/.test(x)))); },
   say(c, k, o={}){ const m = VO.map && VO.map[c]; if (!m || !AU.ctx) return 0; let keys = m[k] ? [k] : Object.keys(m).filter(x => x.startsWith(k) && /^\d+$/.test(x.slice(k.length))); if (!keys.length) return 0;
     if (o.chance !== undefined && Math.random() > o.chance) return 0; const now = performance.now(), ck = c+':'+(o.group||k); if (now < (VO.cd[ck]||0)) return 0;
