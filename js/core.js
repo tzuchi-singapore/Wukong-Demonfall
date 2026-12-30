@@ -11,6 +11,7 @@ const R = new THREE.WebGLRenderer({canvas, antialias:false, powerPreference:'hig
 R.outputEncoding = THREE.LinearEncoding; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.autoClear = true;
 R.localClippingEnabled = true;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .15, 420);
+let SHC = null; // whose side a spell belongs to: null for the fight itself, or the shapeshift that cast it (shift.js)
 const OPT = { q:1, subs:true, flash:true, mus:.8, sfx:.8, track:0, lock:true, diff:1 };
 try { Object.assign(OPT, JSON.parse(localStorage.getItem('wkdf_opt') || '{}')); if (OPT.music === false) OPT.mus = 0; delete OPT.music; } catch(e){}
 const saveOpt = () => { try { localStorage.setItem('wkdf_opt', JSON.stringify(OPT)); } catch(e){} };
@@ -133,8 +134,8 @@ function dustRing(p, n=18, sp=.16, c, s=.9){ c = ARENAS[WORLD.key].dust; for (le
 
 // ---------- timed effects ----------
 const FXS = [];
-function fx(obj, life, fn, parent){ (parent||scene).add(obj); const e = {obj, life, t:0, fn, parent:parent||scene}; FXS.push(e); return e; }
-function tickFx(dt){ for (let i=FXS.length-1;i>=0;i--){ const e = FXS[i]; e.t += dt; if (e.t >= e.life || e.dead){ e.parent.remove(e.obj); disposeTree(e.obj); e.end && e.end(); FXS.splice(i,1); } else e.fn && e.fn(e.t, e.t/e.life, e.obj, dt); } }
+function fx(obj, life, fn, parent){ (parent||scene).add(obj); const e = {obj, life, t:0, fn, parent:parent||scene, cx:SHC}; FXS.push(e); return e; }
+function tickFx(dt){ for (let i=FXS.length-1;i>=0;i--){ const e = FXS[i]; e.t += dt; if (e.t >= e.life || e.dead){ e.parent.remove(e.obj); disposeTree(e.obj); if (e.end) e.cx ? inShift(e.cx,e.end) : e.end(); FXS.splice(i,1); } else if (e.fn) e.cx ? inShift(e.cx,() => e.fn(e.t, e.t/e.life, e.obj, dt)) : e.fn(e.t, e.t/e.life, e.obj, dt); } }
 function clearFx(){ for (const e of FXS){ e.parent.remove(e.obj); disposeTree(e.obj); } FXS.length = 0; }
 const addMat = (col, op=1, map) => { const m = new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:op, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide}); if (map) m.map = map; return m; };
 const hot = (col, k) => new THREE.Color(col).multiplyScalar(k);
@@ -192,12 +193,12 @@ for (const k in SFXS){ const synth = SFX[k]; SFX[k] = (...a) => { const L = SFXS
 function sfxLoad(){ return Promise.all(Object.values(SFXS).flat().map(n => smpLoad('audio/sfx/'+n+'.mp3'))); }
 // voices: one channel per character, so a new line cuts that character's last one; big lines wait for each other
 const VO = { map:null, ch:{}, cd:{}, busy:0,
-  async load(chs){ try { if (!VO.map) VO.map = await (await fetch('audio/vo.json?v=31')).json(); } catch(e){ return; } await Promise.all(chs.map(c => VO.pack(c))); },
+  async load(chs){ try { if (!VO.map) VO.map = await (await fetch('audio/vo.json?v=32')).json(); } catch(e){ return; } await Promise.all(chs.map(c => VO.pack(c))); },
   // one file for each speaker; every line is cut out of it
   pack(c){ const at = VO.map._at && VO.map._at[c], C = ac(), Q = VO.q = VO.q||{}; if (!at || !C) return Promise.resolve(); const id = (f) => `audio/vo/${c}/${f}.mp3`;
     // Wukong has a line for every enemy: only the ones for this fight are opened, the rest stay packed
     const mine = (f) => c !== 'wukong' || !/^[ow]_/.test(f) || f.slice(2) === G.key; for (const f in at) if (!mine(f)) delete SMP.buf[id(f)];
-    return (Q[c] = Q[c] || fetch(`audio/vp/${c}.mp3?v=6`).then(r => r.ok ? r.arrayBuffer() : Promise.reject())).then(b => Promise.all(Object.entries(at).filter(([f]) => mine(f) && !SMP.buf[id(f)]).map(([f,[o,n]]) => new Promise((ok) => C.decodeAudioData(b.slice(o,o+n), d => { SMP.buf[id(f)] = d; ok(); }, ok))))).catch(() => { delete Q[c]; }); },
+    return (Q[c] = Q[c] || fetch(`audio/vp/${c}.mp3?v=7`).then(r => r.ok ? r.arrayBuffer() : Promise.reject())).then(b => Promise.all(Object.entries(at).filter(([f]) => mine(f) && !SMP.buf[id(f)]).map(([f,[o,n]]) => new Promise((ok) => C.decodeAudioData(b.slice(o,o+n), d => { SMP.buf[id(f)] = d; ok(); }, ok))))).catch(() => { delete Q[c]; }); },
   has(c, k){ return !!(VO.map && VO.map[c] && (VO.map[c][k] || Object.keys(VO.map[c]).some(x => x.startsWith(k) && /\d$/.test(x)))); },
   say(c, k, o={}){ const m = VO.map && VO.map[c]; if (!m || !AU.ctx) return 0; let keys = m[k] ? [k] : Object.keys(m).filter(x => x.startsWith(k) && /^\d+$/.test(x.slice(k.length))); if (!keys.length) return 0;
     if (o.chance !== undefined && Math.random() > o.chance) return 0; const now = performance.now(), ck = c+':'+(o.group||k); if (now < (VO.cd[ck]||0)) return 0;

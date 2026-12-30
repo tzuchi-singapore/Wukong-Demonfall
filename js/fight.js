@@ -1,8 +1,8 @@
 // The fight: Wukong, his skills, the three bosses, and the eye that watches.
 const G = { on:false, t:0, ts:1, tsT:0, stop:0, phase:'menu', pt:0, time:0, seq:[] };
 const HZ = []; // things that can hurt: {t, life, fn(h,dt)}
-function hz(life, fn, end){ const h = {t:0, life, fn, end}; HZ.push(h); return h; }
-function tickHz(dt){ for (let i=HZ.length-1;i>=0;i--){ const h = HZ[i]; h.p = h.t; h.t += dt; h.fn && h.fn(h,dt); if (h.t >= h.life || h.dead){ h.end && h.end(h); HZ.splice(i,1); } } }
+function hz(life, fn, end){ const h = {t:0, life, fn, end, cx:SHC}; HZ.push(h); return h; }
+function tickHz(dt){ for (let i=HZ.length-1;i>=0;i--){ const h = HZ[i]; h.p = h.t; h.t += dt; if (h.cx){ inShift(h.cx,() => { h.fn && h.fn(h,dt); if (h.t >= h.life || h.dead) h.end && h.end(h); }); if (h.t >= h.life || h.dead) HZ.splice(HZ.indexOf(h),1); continue; } h.fn && h.fn(h,dt); if (h.t >= h.life || h.dead){ h.end && h.end(h); HZ.splice(i,1); } } }
 const after = (n, f) => hz(n, null, f);
 const crossed = (h,T) => h.p < T && h.t >= T;
 function slowmo(s, n){ G.ts = s; G.tsT = n; }
@@ -14,8 +14,8 @@ function keepIn(p, r=PLAY_R){ const d = Math.hypot(p.x,p.z); if (d > r){ p.x *= 
 // ---- warnings painted on the ground: the fill reaches the edge when the blow lands ----
 const WARNF = 'uniform float k,kind; uniform vec3 c; uniform sampler2D n; uniform float t; varying vec2 u; void main(){ float a=0.; if(kind<.5){ float r=length(u); if(r>1.) discard; a=.16+.5*smoothstep(.86,.97,r)+.45*step(r,k)*smoothstep(k-.35,k,r)+.12*step(r,k); } else { vec2 q=abs(u); a=.15+.5*smoothstep(.8,.96,q.x)+.5*step(u.y*.5+.5,k)*smoothstep(k-.2,k,u.y*.5+.5)+.12*step(u.y*.5+.5,k); } gl_FragColor=vec4(c*a*1.5,a*.35); }';
 function warnMesh(kind, col){ const m = new THREE.Mesh(new THREE.PlaneGeometry(2,2,kind?2:16,kind?24:16).rotateX(-Math.PI/2), new THREE.ShaderMaterial({transparent:true, depthWrite:false, blending:THREE.CustomBlending, blendSrc:THREE.OneFactor, blendDst:THREE.OneMinusSrcAlphaFactor, uniforms:Object.assign({k:{value:0},kind:{value:kind},c:{value:new THREE.Color(col)},t:{value:0},n:{value:NOISE}},TU), vertexShader:TERR+'varying vec2 u; void main(){ u=vec2(position.x,-position.z); vec4 w=modelMatrix*vec4(position,1.); w.y=terr(w.xz)+.09; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader:WARNF})); m.frustumCulled = false; m.renderOrder = 2; return m; }
-function warnC(p, r, life, col='#ff3a1a', follow){ const m = warnMesh(0,col); m.scale.set(r,1,r); m.position.set(p.x,0,p.z); return fx(m, life, (t,k,q) => { q.material.uniforms.k.value = k; if (follow){ const f = follow(t); if (f) q.position.set(f.x,0,f.z); } }); }
-function warnL(p, yaw, L, w, life, col='#ff3a1a'){ const m = warnMesh(1,col); m.scale.set(w,1,L/2); m.position.set(p.x+Math.sin(yaw)*L/2,0,p.z+Math.cos(yaw)*L/2); m.rotation.y = yaw+Math.PI; return fx(m, life, (t,k,q) => { q.material.uniforms.k.value = k; }); }
+function warnC(p, r, life, col='#ff3a1a', follow){ if (SHC) col = '#ffd86a'; const m = warnMesh(0,col); m.scale.set(r,1,r); m.position.set(p.x,0,p.z); return fx(m, life, (t,k,q) => { q.material.uniforms.k.value = k; if (follow){ const f = follow(t); if (f) q.position.set(f.x,0,f.z); } }); }
+function warnL(p, yaw, L, w, life, col='#ff3a1a'){ if (SHC) col = '#ffd86a'; const m = warnMesh(1,col); m.scale.set(w,1,L/2); m.position.set(p.x+Math.sin(yaw)*L/2,0,p.z+Math.cos(yaw)*L/2); m.rotation.y = yaw+Math.PI; return fx(m, life, (t,k,q) => { q.material.uniforms.k.value = k; }); }
 // ---- the ground is struck ----
 function quake(p, o={}){ const k = o.k||1; wave(p, (o.amp||.55)*Math.sqrt(k), .24+.06*k, 9+7*k); if (o.amp2 !== 0) after(7, () => wave(p, .3*Math.sqrt(k), .2+.05*k, 7+5*k)); if (o.dent !== 0) dent(p, (o.dent||1.5)*k, -.5*Math.sqrt(k), o.life||480);
   cracks(p, {n:o.n||Math.round(6+2*k), L:(o.L||4.6)*k, w:(o.w||.2)*Math.sqrt(k)*1.15, life:o.life||480, grow:14, heat:o.heat}); slabs(p, Math.round((o.sl||9)*Math.sqrt(k)), 1.1*k, 3.6*k, {s:.75*Math.sqrt(k), life:o.life||420, ripple:1.6}); ROCKS.throw(p, Math.round(12*k), {s:.2*Math.sqrt(k), f:.09*k, up:.2+.05*k, r:1.2*k});
