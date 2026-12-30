@@ -23,7 +23,8 @@ for (const [k,o] of Object.entries({
   vritra:{tx:.24,hx:-.16,ty:-.4,hy:.36,oy:-.16,gl:-.6,gr:.5,gzl:.16,gzr:-.18,kl:.85,kr:.75,...BOTH,rx:-.6,rz:-.08,er:.95,wa:.55},
   // straight as a clock hand, the sword resting on its point
   kalanemi:{tx:-.05,hx:.06,oy:-.02,gl:-.2,gr:.18,gzl:.14,gzr:-.14,kl:.22,kr:.2,rx:-.12,rz:-.34,er:.42,wa:0,wr:-1.05,lx:-.35,lz:.32,el:1.45},
-  rahu:{tx:.26,hx:-.22,ty:.35,hy:-.3,oy:-.14,gl:-.55,gr:.5,gzl:.18,gzr:-.18,kl:.8,kr:.7,...SHLD,rz:-.45,lx:-.9,lz:.5,el:1.1,go:.7},
+  // the moon is too big for a shoulder: held out low in front of him, edge down, well clear of the crown
+  rahu:{tx:.24,hx:-.16,ty:-.4,hy:.34,oy:-.16,gl:-.6,gr:.5,gzl:.18,gzr:-.18,kl:.85,kr:.75,rx:-.6,rz:-.12,er:.95,wa:.55,g2:0,lx:-.8,lz:.5,el:1.1,go:.7},
   hiranya:{tx:-.12,hx:.12,oy:-.05,gl:-.26,gr:.26,gzl:.2,gzr:-.2,kl:.36,kr:.34,...SHLD,lx:.1,lz:.72,el:1.5},
   vema:{tx:.02,ty:-.22,hy:.2,oy:-.08,gl:-.42,gr:.38,gzl:.18,gzr:-.18,kl:.5,kr:.45,rx:-.9,rz:-.42,er:.62,wa:.35,wr:-.2,lx:-.7,lz:.5,el:.95,go:.35},
   bhasmax:{tx:.3,hx:-.2,oy:-.16,gl:-.42,gr:.38,gzl:.2,gzr:-.2,kl:.7,kr:.65,...FIST,rx:-.35,lx:-.35,er:.5,el:.5,rz:-.35,lz:.35},
