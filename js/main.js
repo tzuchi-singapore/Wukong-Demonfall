@@ -1,6 +1,6 @@
 // Eye, hands, what is shown on screen, and the one clock.
 const CAM = { yaw:0, off:0, pitch:.12, p:V3(0,3,-8), l:V3(0,1,0), fov:50, cine:null, ct:0 };
-function cine(n, f){ if (SHC){ if (SHC.view) return; const cx = SHC; G.freezeB = Math.max(G.freezeB,n); CAM.cine = (t) => inShift(cx,() => f(t))||{p:CAM.p,l:CAM.l}; } else CAM.cine = f; CAM.ct = 0; CAM.cn = n; $('hud').classList.add('cine'); }
+function cine(n, f){ if (SHC){ if (SHC.view) return; const cx = SHC; G.freezeB = Math.max(G.freezeB,n); CAM.cine = (t) => { const o = inShift(cx,() => f(t))||{p:CAM.p.clone(),l:CAM.l.clone()}, S = cx.S, x = o.p.x-S.pos.x, z = o.p.z-S.pos.z, d = Math.hypot(x,z)||.01, m = S.h > 2.6 ? 1.2+S.h*1.35 : 0; if (d < m){ o.p.x = S.pos.x+x/d*m; o.p.z = S.pos.z+z/d*m; } return o; }; } else CAM.cine = f; CAM.ct = 0; CAM.cn = n; $('hud').classList.add('cine'); }
 function tickCam(dt){ const base = innerWidth/innerHeight < 1 ? 66 : 50;
   if (CAM.cine){ CAM.ct += dt; const o = CAM.cine(CAM.ct), k = (CAM.ct < 2 || o.snap) ? 1 : .16*dt+.05; CAM.p.lerp(o.p,Math.min(1,k)); CAM.l.lerp(o.l,Math.min(1,k)); CAM.fov += ((o.fov||base)*(base/50)**.6-CAM.fov)*.12; if (CAM.ct >= CAM.cn){ CAM.cine = null; $('hud').classList.remove('cine'); if (P && B) CAM.yaw = OPT.lock ? angTo(P.pos,B.pos) : CAM.yaw; } }
   else if (P){ const big = B ? (B.giant ? B.h : B.form === 2 ? 4.4 : B.h) : 2, tgt = B && !B.hidden ? (B.giant ? B.core() : B.form === 2 ? V3(lerp(B.hd.x,P.pos.x,.25),1.6,lerp(B.hd.z,P.pos.z,.25)) : B.core()) : null, lock = OPT.lock && tgt && !B.dead;
