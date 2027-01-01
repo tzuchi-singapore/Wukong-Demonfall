@@ -79,10 +79,11 @@ class Trail { constructor(col, c2){ const n = this.n = 44; this.P = new Float32A
   drop(){ scene.remove(this.m); this.m.geometry.dispose(); this.m.material.dispose(); } }
 
 // ---- a body in the world: rig, pose, clip, squash, flash ----
+const WBODY = {wukong:1, wukongx:2, wkf:1, wkfx:2}; // Wukong's bodies: 1 as he is, 2 ascended
 class Body { constructor(key, sc, col, c2){ this.o = new THREE.Group(); this.F = new THREE.Group(); this.o.add(this.F); this.pos = V3(); this.yaw = 0; this.sc = sc; this.y = 0; this.vy = 0; this.clip = null; this.ct = 0; this.loco = 'idle'; this.ph = 0; this.fl = 0; this.sqz = 0; this.rigs = {}; this.trail = new Trail(col, c2); this.tw = 0; this.flashC = new THREE.Color('#fff'); this.fz = [0,0,0,0,0,0]; this.lp = V3(); this.sw = V3(); this.sv = V3(); this.mv = V3(); this.gnd = 0; this.use(key); scene.add(this.o); }
   // a blow shoves the chest and head about, whatever else he is doing
   flinch(from, k){ const a = angTo(from,this.pos)-this.yaw, f = Math.cos(a)*k, s = Math.sin(a)*k; this.fz[3] += f*.16; this.fz[4] -= s*.16; this.fz[5] += (Math.random()-.5)*k*.12+s*.06; }
-  use(key){ if (!this.rigs[key]){ const J = this.rigs[key] = glbRig(key); J.key = key; if (key === 'wukong' || key === 'wukongx') armStaff(J); this.F.add(J.root); J.mat.emissive = new THREE.Color(0); J.h = GLB[key].cfg.s; if (key === 'wukong' || key === 'wukongx'){ this.dress = this.dress||{}; this.dress[key] = new Dress(J, this.sc, key === 'wukongx', this.constructor.LITE); } } for (const k in this.rigs) this.rigs[k].root.visible = k === key; this.J = this.rigs[key]; this.trail.L.length = 0; }
+  use(key){ if (!this.rigs[key]){ const J = this.rigs[key] = glbRig(key); J.key = key; const W_ = WBODY[key]; if (W_) armStaff(J); this.F.add(J.root); J.mat.emissive = new THREE.Color(0); J.h = GLB[key].cfg.s; if (W_){ this.dress = this.dress||{}; this.dress[key] = new Dress(J, this.sc, W_ === 2, this.constructor.LITE); } } for (const k in this.rigs) this.rigs[k].root.visible = k === key; this.J = this.rigs[key]; this.trail.L.length = 0; }
   get h(){ return this.J.h*this.sc; }
   fwd(v=V3()){ return v.set(Math.sin(this.yaw),0,Math.cos(this.yaw)); }
   at(f,s=0,y=0){ const sn = Math.sin(this.yaw), c = Math.cos(this.yaw); return V3(this.pos.x+sn*f+c*s, this.y+y, this.pos.z+c*f-sn*s); }

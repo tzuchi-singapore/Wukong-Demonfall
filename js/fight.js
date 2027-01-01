@@ -31,7 +31,7 @@ const SKILLS = [ {id:'pillar', n:'Ruyi Pillar', cn:'如意金箍', cd:520, ic:0}
 const DODGE_CD = 66;
 const SAGE = 60*16; // Great Sage lasts 16 s of fighting; its clock waits while he transforms or drops the mountain
 class Player extends Body {
-  constructor(){ super('wukong',1,'#ffb52e','#fff3c4'); this.hp = this.maxhp = 100; this.focus = 0; this.ult = 0; this.sage = 0; this.gourds = 4; this.cd = {dodge:0}; SKILLS.forEach(s => this.cd[s.id] = 0); this.a = null; this.iv = 0; this.combo = 0; this.comboT = 0; this.buf = null; this.dodgeT = 99; this.used = false; this.vel = V3(); this.clones = []; }
+  constructor(col='#ffb52e', c2='#fff3c4'){ super('wukong',1,col,c2); this.hp = this.maxhp = 100; this.focus = 0; this.ult = 0; this.sage = 0; this.gourds = 4; this.cd = {dodge:0}; SKILLS.forEach(s => this.cd[s.id] = 0); this.a = null; this.iv = 0; this.combo = 0; this.comboT = 0; this.buf = null; this.dodgeT = 99; this.used = false; this.vel = V3(); this.clones = []; }
   get spd(){ return this.sage > 0 ? .145 : .112; }
   act(n, clipN, run, o={}){ this.a = Object.assign({n, t:0, p:-1, run, dur:CLIPS[clipN].dur/(o.sp||1), sp:o.sp||1, cancel:o.cancel ?? CLIPS[clipN].dur*.6, at(T){ return this.p < T && this.t >= T; }, in(a,b){ return this.t >= a && this.t < b; }}, o); this.play(clipN,{sp:o.sp||1}); this.J.root.visible = true; }
   face(){ if (B && !B.dead && (OPT.lock || flat(this.pos,B.pos) < 8)) this.yaw = angTo(this.pos, B.near(this.pos)); else if (IN.mag > .2) this.yaw = this.want; }
