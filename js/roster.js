@@ -18,7 +18,8 @@ const JOURNEY = [
   ['东海龙宫','The Dragon Palace', [['aoguang',4,14200,1.08]]],
   ['幽冥界','The Ten Courts of Hell', [['mamian',4,13200,1.05],['niutou',4,13400,1.06],['yama',4,16500,1.13]]],
   ['天庭','The Wrath of Heaven', [['zengzhang',4,12700,1.04],['guangmu',4,13000,1.05],['chiguo',4,13300,1.06],['duowen',4,13600,1.07],['lijing',4,13900,1.08],['nezha',4,14200,1.1],['erlang',4,14800,1.12],['yuhuang',4,17000,1.15],['laojun',4,17500,1.16],['kongque',4,18000,1.17],['rulai',4,18000,1.18]]],
-  ['阿修罗天','The Asura Sky', [['kabandha',4,17600,1.16],['bhasma',4,17900,1.17],['mahisha',4,18200,1.18],['vritra',4,18600,1.19],['kalanemi',4,18900,1.195],['rahu',4,19200,1.2],['hiranya',4,19600,1.21],['vema',4,21000,1.24]]] ];
+  ['阿修罗天','The Asura Sky', [['kabandha',4,17600,1.16],['bhasma',4,17900,1.17],['mahisha',4,18200,1.18],['vritra',4,18600,1.19],['kalanemi',4,18900,1.195],['rahu',4,19200,1.2],['hiranya',4,19600,1.21],['vema',4,21000,1.24]]],
+  ['诸神附魔','The Possessed Gods', [['qhorn',4,18800,1.2],['qnezha',4,18600,1.2],['qlute',4,19200,1.21],['qumb',4,19800,1.22],['qserp',4,19600,1.22],['qpag',4,20600,1.23],['qerl',4,21200,1.25],['qwuk',4,23500,1.28]]] ];
 JOURNEY.forEach(c => c[2].forEach(([k,tier,hp,pow]) => { if (BOSSES[k]) Object.assign(BOSSES[k],{tier, hp:hp||BOSSES[k].hp, pow:pow||1}); }));
 const PLAY = JOURNEY.flatMap(c => c[2].map(e => e[0])).filter(k => BOSSES[k]);
 let CHAP = 0; try { CHAP = clamp(+localStorage.getItem('wkdf_chap')||0,0,JOURNEY.length-1); } catch(e){}
