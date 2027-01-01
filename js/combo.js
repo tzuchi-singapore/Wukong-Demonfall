@@ -38,7 +38,7 @@ function comboRank(r, n){ const K = CKR[r]; Object.assign(CB,{on:1,t:0,r,n,hit:0
 function rankHit(r){ const K = CKR[r], p = P.pos, c = P.sh ? P.sh.S.core() : P.at(0,0,1), h = P.sh ? P.sh.S.h : 2;
   // each rank answers one step higher than the last: the same pentatonic scale a guzheng is tuned to
   const f = [0,392,440,523.3,587.3,659.3,784,880,1046.5][r]; [1,1.5,2,3].slice(0,r > 5 ? 4 : 3).forEach((m,i) => { tone(f*m,f*m*.997,.9+r*.08,'triangle',.13/(i*.5+1),i*.045); tone(f*m*2.01,f*m*2,.35,'sine',.04,i*.045); }); noise(.09,2600,.8,.22); tone(150,46,.24,'sine',.34);
-  if (r >= 4) SFX.gong(); if (r === 3 || r === 8) SFX.zap(); if (r >= 5) SFX.boom(); VO.say('wukong','ck'+r,{pri:2});
+  if (r >= 4) SFX.gong(); if (r === 3 || r === 8) SFX.zap(); if (r >= 5) SFX.boom(); if (r >= 7 && CB.step <= 8) VO.say('wukong','ck'+r,{pri:2}); // only the two highest ranks speak, once each streak
   shake(.12+r*.045); PP.chroma = Math.max(PP.chroma,.35+r*.08); ring(p,K.c,2.4+r*.5+h*.4,26); ring(p,K.c2,1.4+r*.35,18); burst(c,K.c,16+r*5,.22+r*.012); burst(c,K.c2,8+r*2,.3);
   if (r >= 4){ pillarOfLight(p,r === 7 ? '#6a86b8' : '#'+new THREE.Color(K.c).multiplyScalar(.42).getHexString(),.2+h*.09,18,12); airRing(c.clone(),.4+r*.05); } if (r === 3 || r === 8) for (let i=0;i<4;i++){ const a = i/4*TAU+Math.random(); bolt(V3(p.x+Math.cos(a)*2.4,5,p.z+Math.sin(a)*2.4),V3(p.x+Math.cos(a)*2,.1,p.z+Math.sin(a)*2),K.c,12,.07,1); }
   if (r >= 5) dustRing(p,14,.2); if (r === 8){ whiteOut(.35); slowmo(.4,16); for (let i=0;i<3;i++) setTimeout(() => { if (P && G.phase === 'fight') ring(P.pos,i%2?'#fff2b0':'#ff5a2a',5+i*1.6,30); },i*130); } }
