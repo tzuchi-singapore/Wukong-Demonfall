@@ -109,4 +109,4 @@ class Body { constructor(key, sc, col, c2){ this.o = new THREE.Group(); this.F =
   dressTick(dt){ for (const k in this.dress) this.dress[k].tick(dt, this.J.key === k && this.F.visible && this.J.root.visible); }
   bone(n){ const b = this.J.mixB ? this.J.mixB[n] : null; return b ? b.getWorldPosition(V3()) : this.J.hRA.getWorldPosition(V3()); }
   tip(){ return this.J.wTip.getWorldPosition(V3()); }
-  drop(){ scene.remove(this.o); this.trail.drop(); for (const k in this.dress||{}) this.dress[k].free(); for (const k in this.rigs) this.rigs[k].mat.dispose(); } }
+  drop(){ scene.remove(this.o); this.trail.drop(); for (const k in this.dress||{}) this.dress[k].free(); for (const k in this.rigs){ const J = this.rigs[k], q = J.skinMesh && J.skinMesh.skeleton; J.mat.dispose(); if (q && q.dispose) q.dispose(); } } }

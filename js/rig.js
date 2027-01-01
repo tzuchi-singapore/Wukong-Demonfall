@@ -33,7 +33,7 @@ function grp(to, p){ const g = new THREE.Group(); if (p) g.position.set(...p); i
 function tube(pts, r, c, o={}){ const cv = new THREE.CatmullRomCurve3(pts.map(p => V3(...p))); const g = new THREE.TubeGeometry(cv, 24, r, 8, false);
   if (o.taper){ const pos = g.attributes.position, n = 9; for (let i=0;i<=24;i++){ const k = 1 - i/24*o.taper; const c0 = cv.getPointAt(i/24); for (let j=0;j<n;j++){ const idx = i*n+j; const v = V3().fromBufferAttribute(pos, idx).sub(c0).multiplyScalar(k).add(c0); pos.setXYZ(idx, v.x, v.y, v.z); } } g.computeVertexNormals(); }
   return mk(g, c, o); }
-function disposeTree(o){ o.traverse(n => { if (n.userData && n.userData.shared) return; if (n.geometry && !Object.values(GC).includes(n.geometry)) n.geometry.dispose(); if (n.material && n.material !== OUT && !Object.values(MC).includes(n.material) && n.material.dispose) n.material.dispose(); }); }
+function disposeTree(o){ o.traverse(n => { if (n.userData && n.userData.shared){ if (n.userData.ownGeo) n.geometry.dispose(); return; } if (n.geometry && !Object.values(GC).includes(n.geometry)) n.geometry.dispose(); if (n.material && n.material !== OUT && !Object.values(MC).includes(n.material) && n.material.dispose) n.material.dispose(); }); }
 
 function canvasTex(w,h,draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; }
 const sprMat = (col) => new THREE.SpriteMaterial({color:col, transparent:true, opacity:.3, blending:THREE.AdditiveBlending, depthWrite:false});
