@@ -33,7 +33,7 @@ function grp(to, p){ const g = new THREE.Group(); if (p) g.position.set(...p); i
 function tube(pts, r, c, o={}){ const cv = new THREE.CatmullRomCurve3(pts.map(p => V3(...p))); const g = new THREE.TubeGeometry(cv, 24, r, 8, false);
   if (o.taper){ const pos = g.attributes.position, n = 9; for (let i=0;i<=24;i++){ const k = 1 - i/24*o.taper; const c0 = cv.getPointAt(i/24); for (let j=0;j<n;j++){ const idx = i*n+j; const v = V3().fromBufferAttribute(pos, idx).sub(c0).multiplyScalar(k).add(c0); pos.setXYZ(idx, v.x, v.y, v.z); } } g.computeVertexNormals(); }
   return mk(g, c, o); }
-function disposeTree(o){ o.traverse(n => { if (n.userData && n.userData.shared){ if (n.userData.ownGeo) n.geometry.dispose(); return; } if (n.geometry && !Object.values(GC).includes(n.geometry)) n.geometry.dispose(); if (n.material && n.material !== OUT && !Object.values(MC).includes(n.material) && n.material.dispose) n.material.dispose(); }); }
+function disposeTree(o){ o.traverse(n => { if (n.userData && n.userData.shared){ if (n.userData.ownGeo) n.geometry.dispose(); return; } if (n.geometry && !n.userData.keepGeo && !Object.values(GC).includes(n.geometry)) n.geometry.dispose(); if (n.material && n.material !== OUT && !Object.values(MC).includes(n.material) && n.material.dispose) n.material.dispose(); }); }
 
 function canvasTex(w,h,draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; }
 const sprMat = (col) => new THREE.SpriteMaterial({color:col, transparent:true, opacity:.3, blending:THREE.AdditiveBlending, depthWrite:false});
@@ -336,7 +336,7 @@ function prepPuppet(key, gltf){ let mesh = null; gltf.scene.traverse(o => { if (
 // a ready-to-place copy of a prop (Group; inner mesh scaled so the model is `h` units tall), or null if not loaded
 function propMesh(key, h=1, o={}){ const P = PROP[key]; if (!P) return null; const g = new THREE.Group(), s = h/Math.max(.001, P.box.max.y - P.box.min.y);
   const mat = o.glow ? P.mat.clone() : P.mat; if (o.glow){ mat.emissive = new THREE.Color(o.glow); mat.emissiveMap = P.map; mat.emissiveIntensity = o.gi || .5; }
-  const m = new THREE.Mesh(P.geo, mat); m.scale.setScalar(s); m.position.y = -P.box.min.y*s; m.castShadow = true; m.userData.shared = !o.glow; g.add(m);
+  const m = new THREE.Mesh(P.geo, mat); m.scale.setScalar(s); m.position.y = -P.box.min.y*s; m.castShadow = true; m.userData.shared = !o.glow; m.userData.keepGeo = true; g.add(m);
   if (o.outline !== false){ const ol = new THREE.Mesh(P.geo, OUT); ol.scale.copy(m.scale).multiplyScalar(1.0); ol.position.copy(m.position); ol.userData.shared = true; ol.material = OUTP; ol.visible = !P.real; g.add(ol); }
   g.userData.inner = m; return g; }
 const OUTP = new THREE.ShaderMaterial({ uniforms:{t:{value:.01}}, side:THREE.BackSide, vertexShader:'uniform float t;void main(){vec4 w=modelMatrix*vec4(position,1.);vec3 n=normalize(mat3(modelMatrix)*normal);w.xyz+=n*t;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader:'void main(){gl_FragColor=vec4(.07,.04,.09,1.);}' });
